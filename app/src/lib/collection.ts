@@ -1,0 +1,214 @@
+/**
+ * The card ladder: what a user has earned on each species, from their own log.
+ *
+ * NOT WIRED IN. Nothing imports this yet, by design -- the logic exists so it
+ * can be argued with before any screen depends on it. See the sketch for why
+ * the rungs are what they are.
+ *
+ * The one rule that is a safety rule rather than a design choice:
+ * **a `dangerous_group` observation awards no species card at all.** Under
+ * that verdict the app named neither half of the pair, and `summarise()` in
+ * observationLog.ts already refuses to put a species name on the history row.
+ * A collection that quietly awarded a Death Cap card for the same observation
+ * would have the two surfaces disagreeing about what the app said, and the
+ * card wall is the one people screenshot.
+ *
+ * Two things this needs that the log does not record yet, both deliberate
+ * gaps rather than oversights -- finding them is why the module was written
+ * before the screen:
+ *
+ *   1. `initialVerdict`. "Resolved" means the user's evidence moved the app
+ *      off a refusal, and the log keeps only the latest verdict because the
+ *      result screen saves again after every answer. Without it an entry
+ *      cannot prove a lift, so it caps at `evidenced` -- under-claiming,
+ *      which is the right direction for this project.
+ *   2. `dangerousPair`. The pair behind a `dangerous_group` verdict is in the
+ *      prose of `detail`, not in a field. The client has no lookalike graph,
+ *      so it cannot recover which two species straddled. Until the API
+ *      returns the pair, pair cards simply do not accrue.
+ */
+import type { Verdict } from './api';
+
+export type Tier = 'unseen' | 'seen' | 'evidenced' | 'resolved' | 'found-again';
+
+/** Ascending. A card never moves down this list. */
+export const TIERS: readonly Tier[] = [
+  'unseen', 'seen', 'evidenced', 'resolved', 'found-again',
+] as const;
+
+/** Verdicts that mean the app would not commit to a species. */
+const REFUSALS: readonly Verdict[] = ['group', 'uncertain', 'dangerous_group'];
+
+/** Two finds count as different places beyond this, in metres. The same wood
+ *  on two Sundays is one place; the point of the rung is recognising a species
+ *  somewhere else. */
+export const DIFFERENT_PLACE_M = 500;
+
+/** What this module needs from a log entry. `Observation` satisfies all of it
+ *  except the two optional fields, which do not exist yet. */
+export interface Logged {
+  observationId: string;
+  recordedAt: number;
+  photos: { top?: string; side?: string; underside?: string };
+  place: { latitude: number; longitude: number } | null;
+  answers: Record<string, string>;
+  verdict: Verdict;
+  candidates: { speciesKey: string }[];
+  /** The verdict when the result first arrived, before any answers. */
+  initialVerdict?: Verdict;
+  /** The two species a `dangerous_group` verdict straddled. */
+  dangerousPair?: [string, string];
+}
+
+export interface Evidence {
+  views: number;
+  answers: number;
+  sporePrint: boolean;
+}
+
+export interface SpeciesCard {
+  speciesKey: string;
+  tier: Tier;
+  /** Every observation that contributed, oldest first. */
+  observations: number;
+  firstAt: number;
+  /** The best evidence given on any single observation of this species. */
+  best: Evidence;
+  /** Observations where the user's evidence lifted a refusal. */
+  resolvedAt: number[];
+}
+
+export interface PairCard {
+  key: string;
+  species: [string, string];
+  metAt: number[];
+}
+
+export interface Collection {
+  species: Record<string, SpeciesCard>;
+  pairs: Record<string, PairCard>;
+}
+
+const SPORE_PRINT = 'spore_print_colour';
+
+export function evidenceOf(entry: Logged): Evidence {
+  const views = [entry.photos.top, entry.photos.side, entry.photos.underside]
+    .filter(Boolean).length;
+  const keys = Object.keys(entry.answers ?? {});
+  return {
+    views,
+    answers: keys.length,
+    sporePrint: keys.includes(SPORE_PRINT) && !!entry.answers[SPORE_PRINT],
+  };
+}
+
+/** More than a single snapshot: another angle, a couple of answers, or the
+ *  twelve-hour job. Any one of the three is enough. */
+export function isEvidenced(e: Evidence): boolean {
+  return e.views >= 2 || e.answers >= 2 || e.sporePrint;
+}
+
+/** Did this entry's evidence move the app off a refusal? Unknowable for an
+ *  entry saved before `initialVerdict` existed, and unknowable is not yes. */
+export function liftedARefusal(entry: Logged): boolean {
+  return entry.verdict === 'species'
+    && entry.initialVerdict !== undefined
+    && REFUSALS.includes(entry.initialVerdict);
+}
+
+/** Great-circle metres. Good to well under the threshold at these distances. */
+export function metresBetween(
+  a: { latitude: number; longitude: number },
+  b: { latitude: number; longitude: number },
+): number {
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (b.latitude - a.latitude) * rad;
+  const dLon = (b.longitude - a.longitude) * rad;
+  const s = Math.sin(dLat / 2) ** 2
+    + Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+
+const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/** Two resolves, on different days, far enough apart to be somewhere else.
+ *  A missing location cannot prove "somewhere else", so it does not. */
+function foundAgain(entries: Logged[]): boolean {
+  const lifts = entries.filter(liftedARefusal);
+  for (let i = 0; i < lifts.length; i++) {
+    for (let j = i + 1; j < lifts.length; j++) {
+      const a = lifts[i], b = lifts[j];
+      if (dayOf(a.recordedAt) === dayOf(b.recordedAt)) continue;
+      if (!a.place || !b.place) continue;
+      if (metresBetween(a.place, b.place) >= DIFFERENT_PLACE_M) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Build the collection from a log.
+ *
+ * Only the LEADING candidate of an entry counts. Everything the app ranked
+ * below it was a possibility it did not settle on, and a card wall filled
+ * from the whole candidate list would claim far more than the app ever said.
+ */
+export function collect(log: readonly Logged[]): Collection {
+  const bySpecies = new Map<string, Logged[]>();
+  const pairs: Record<string, PairCard> = {};
+
+  for (const entry of log) {
+    if (entry.verdict === 'out_of_scope') continue;
+
+    if (entry.verdict === 'dangerous_group') {
+      // No species card, ever. The pair, if the API told us which two.
+      const pair = entry.dangerousPair;
+      if (pair) {
+        const species = [...pair].sort() as [string, string];
+        const key = species.join('|');
+        (pairs[key] ??= { key, species, metAt: [] }).metAt.push(entry.recordedAt);
+      }
+      continue;
+    }
+
+    const top = entry.candidates[0]?.speciesKey;
+    if (!top) continue;
+    const bucket = bySpecies.get(top) ?? [];
+    bucket.push(entry);
+    bySpecies.set(top, bucket);
+  }
+
+  const species: Record<string, SpeciesCard> = {};
+  for (const [speciesKey, entries] of bySpecies) {
+    entries.sort((a, b) => a.recordedAt - b.recordedAt);
+    const evidences = entries.map(evidenceOf);
+    const best = evidences.reduce((acc, e) => ({
+      views: Math.max(acc.views, e.views),
+      answers: Math.max(acc.answers, e.answers),
+      sporePrint: acc.sporePrint || e.sporePrint,
+    }), { views: 0, answers: 0, sporePrint: false });
+
+    const resolvedAt = entries.filter(liftedARefusal).map((e) => e.recordedAt);
+
+    let tier: Tier = 'seen';
+    if (isEvidenced(best)) tier = 'evidenced';
+    if (resolvedAt.length > 0) tier = 'resolved';
+    if (foundAgain(entries)) tier = 'found-again';
+
+    species[speciesKey] = {
+      speciesKey,
+      tier,
+      observations: entries.length,
+      firstAt: entries[0].recordedAt,
+      best,
+      resolvedAt,
+    };
+  }
+
+  return { species, pairs };
+}
+
+/** For a species with no card yet. */
+export function tierOf(collection: Collection, speciesKey: string): Tier {
+  return collection.species[speciesKey]?.tier ?? 'unseen';
+}
