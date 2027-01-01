@@ -529,6 +529,65 @@ Training needs a GPU and is documented in `docs/ROADMAP.md`.
   knowingly; it must never invent a threshold.
 - **Views are averaged, not minimised.** One well-framed photo must not vouch
   for a set that is otherwise unreadable.
+- **And the averaging is worth 6.9 points of top-1, measured.** Run five's
+  own test split, over the 3,000 test observations carrying more than one
+  image: **82.4% on one view, 89.3% averaged**. The gain *grows* with the
+  count rather than fading -- +5.2 points at two views, +7.6 at three, +8.7
+  at four -- and the single-view baseline *falls* as the count rises (84.9%
+  -> 79.0%), because people take more photographs of the things that are
+  hard to identify. Averaging rescues exactly those. Deadly probability mass
+  moves by hundredths of a point, so the warning is not changing along with
+  the name.
+  `python scripts/view_gain.py` reproduces it from committed data in a
+  second, with **no GPU, no pod and no dataset** -- the third question
+  `predictions.npz` has answered that could not have been asked at all
+  otherwise, and the second that reversed a decision.
+  **It was written to check a guess, and the guess was wrong.** The stem
+  base got a fourth photo slot on 2027-01-01, and I withheld it from the
+  classifier on the reasoning that averaging in a close-up of a muddy stem
+  base would drag the ranking toward whatever that frame looked like. That
+  is a real mechanism and it is not what the data says. The model is trained
+  on up to four images per iNaturalist observation -- `max_images_per_
+  observation` -- so it has already seen whatever angles observers upload,
+  base shots included. **All four views are sent.**
+  What the measurement does **not** isolate is image *type*: the extra
+  frames in an iNat observation are whatever that observer took, so this
+  shows more views of the usual mix helps, not that a deliberate base
+  close-up does. It is enough to retire the objection, not enough to claim
+  the opposite.
+  The general fault is the one this file keeps meeting from the other side.
+  Four separate notes above say *do not compare across splits*, *a test that
+  compares two numbers it also supplies is not a measurement*, *thin is not
+  the same as hard*. This was the same error in its cheapest form: **a
+  plausible mechanism, stated as a finding, with the data to check it
+  already committed.** Cost of checking: one script, no hardware. Ask what
+  would settle it before writing down what you expect.
+- **A question is usually answered after the mushroom has gone, and the app
+  was holding the evidence back.** A spore print takes two to twelve hours;
+  a log entry reopens weeks later. The user is then answering `volva` or
+  `gill_attachment` from memory -- while their own photograph of exactly
+  that part sits in the log, unshown. `ResultScreen` rendered only the cap.
+  `QuestionCard` now takes an `evidence` photograph and
+  `app/src/lib/characterViews.ts` maps all 35 characters to the view that
+  holds the answer. `null` is a real answer there and the honest one for
+  ten of them -- a smell, a taste, a cut face, the trees within ten metres.
+  **Showing a photograph that cannot contain the answer is worse than
+  showing none**, because it invites somebody to answer from a picture that
+  does not hold it. `server/tests/test_character_views.py` fails when a
+  character exists in `characters.py` and not in the map, so a new question
+  cannot arrive with no decision made, and it pins `volva -> base`: that
+  mapping is the fourth slot's whole purpose.
+- **The fourth photo slot is the stem base, and the hint is an instruction.**
+  "Do not cut it at ground level -- lever the whole thing out and brush the
+  soil off." It had no slot at all until 2027-01-01: it was asked about
+  three screens later as the `volva` question, by which time the mushroom
+  has usually been cut and the evidence destroyed. `characters.py` calls
+  that check the single most important in mushroom foraging and the app
+  already treats "I cut it off" as *I could not look* rather than *there was
+  nothing there* -- so **the instruction has to reach the user before the
+  knife does**, which is a capture-screen job and not a question-screen one.
+  Still only the cap is required. Making the rest mandatory trains people to
+  photograph anything at all to get past the screen.
 - **The client never reads pixels; the server samples the patches.** Pixel
   access is awkward in React Native, so `/spore-print/match` takes the photo
   plus two regions as fractions (`x,y,w,h`) and samples them with PIL. The

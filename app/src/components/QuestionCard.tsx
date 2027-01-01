@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Question } from '../lib/api';
 import { theme } from '../lib/theme';
@@ -16,17 +16,27 @@ const EFFORT_LABEL: Record<Question['effort'], string> = {
  * The `rationale` and `how` fields are always shown. Explaining why a question
  * is being asked, and how to answer it, is what separates this from a quiz --
  * and it is how the app teaches rather than merely pronounces.
+ *
+ * `evidence` is the user's own photograph of the part being asked about, and
+ * it matters more than it looks. A question is often answered hours or days
+ * after the find -- a spore print takes two to twelve, a log entry reopens
+ * weeks later -- and by then the mushroom is gone. Without it the user
+ * answers the most consequential questions in the app from memory, holding
+ * the evidence in their pocket unshown.
  */
 export function QuestionCard({
   question,
   onAnswer,
   onGuide,
+  evidence,
   disabled = false,
 }: {
   question: Question;
   onAnswer: (answer: string) => void;
   /** Offered when the app can walk the user through obtaining the evidence. */
   onGuide?: () => void;
+  /** The user's own photograph of the part in question, where they took one. */
+  evidence?: { uri: string; label: string } | null;
   disabled?: boolean;
 }) {
   const critical = Boolean(question.safety_note);
@@ -50,6 +60,18 @@ export function QuestionCard({
       ) : null}
 
       <Text style={styles.how}>{question.how}</Text>
+
+      {evidence ? (
+        <View style={styles.evidence}>
+          <Image
+            source={{ uri: evidence.uri }}
+            style={styles.evidencePhoto}
+            accessible
+            accessibilityLabel={evidence.label}
+          />
+          <Text style={styles.evidenceLabel}>{evidence.label}</Text>
+        </View>
+      ) : null}
 
       {onGuide ? (
         <Pressable
@@ -96,6 +118,26 @@ export function QuestionCard({
 }
 
 const styles = StyleSheet.create({
+  evidence: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing(1.5),
+    marginTop: theme.spacing(1.5),
+  },
+  // A real height rather than `aspectRatio`: on React Native Web an <Image>
+  // sizes itself from its source unless a dimension stops it, and the ratio
+  // is ignored. Same fault as the masthead and the Learn cards.
+  evidencePhoto: {
+    width: 76,
+    height: 76,
+    borderRadius: theme.radius.sm,
+    backgroundColor: theme.colour.surfaceRaised,
+  },
+  evidenceLabel: {
+    flex: 1,
+    fontSize: theme.font.small,
+    color: theme.colour.textMuted,
+  },
   card: {
     backgroundColor: theme.colour.surface,
     borderRadius: theme.radius.lg,

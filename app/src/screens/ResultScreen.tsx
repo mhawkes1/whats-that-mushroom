@@ -19,6 +19,7 @@ import {
   type IdentifyResponse,
   type Views,
 } from '../lib/api';
+import { VIEW_LABEL, viewForQuestion } from '../lib/characterViews';
 import { fromResult, record, type Place } from '../lib/observationLog';
 import { theme } from '../lib/theme';
 
@@ -233,6 +234,12 @@ export function ResultScreen({ navigation, route }: { navigation: any; route: an
           <QuestionCard
             question={nextQuestion}
             disabled={busy}
+            evidence={(() => {
+              const found = viewForQuestion(nextQuestion.key, views);
+              return found
+                ? { uri: found.uri, label: VIEW_LABEL[found.view] }
+                : null;
+            })()}
             onAnswer={(answer) => onAnswer(nextQuestion.key, answer)}
             // The only character the app can currently walk someone through
             // obtaining. It is also the one that takes hours and the one that

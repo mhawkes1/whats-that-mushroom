@@ -8,13 +8,16 @@
  * mushroom foraging", so the instruction has to reach the user before the
  * knife does.
  *
- * It is deliberately NOT sent to `/identify`, and that is the part worth
- * pinning, because wiring it in looks like an obvious improvement and is
- * not one. `predict_views` averages views in probability space, so every
- * picture added pulls the ranking toward whatever that picture looks like
- * -- and a close-up of a muddy stem base is not something a model trained
- * on whole mushrooms can read. The day somebody measures what it does to
- * risk-weighted error, this test is the thing to change, on purpose.
+ * It was withheld from `/identify` for a day, on a guess that averaging in a
+ * close-up of a muddy stem base would dilute the ranking. The guess was
+ * wrong and the data to check it was already committed: measured on run
+ * five's own test split, over the 3,000 test observations carrying more
+ * than one image, averaging every view the observer uploaded lifts top-1
+ * from 82.4% to 89.3% -- and the gain GROWS with the number of views rather
+ * than fading (+5.2 points at two, +7.6 at three, +8.7 at four), while
+ * deadly probability mass barely moves. All four views are sent.
+ *
+ * `scripts/view_gain.py` reproduces it from committed data in a second.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -45,23 +48,55 @@ describe('the capture screen asks for four views', () => {
   });
 });
 
-describe('the base photograph is stored but not sent', () => {
+describe('every view reaches the classifier', () => {
   const api = read('src/lib/api.ts');
 
-  it.each(['side', 'underside'])('sends the %s view', (view) => {
+  it.each(['side', 'underside', 'base'])('sends the %s view', (view) => {
     expect(api).toContain(`appendPhoto(form, '${view}', views.${view})`);
   });
 
-  it('never appends the base to the identify request', () => {
-    expect(api).not.toContain("appendPhoto(form, 'base'");
+  it('carries the measurement beside the code it justifies', () => {
+    // The figure is the whole reason the base is sent. Somebody removing it
+    // should have to delete the number that argues for it.
+    expect(api).toMatch(/82\.4%.{0,40}89\.3%/s);
   });
 
-  it('says why, where somebody would otherwise add it', () => {
-    expect(api).toMatch(/base.{0,80}deliberately not sent/s);
-  });
-
-  it('still carries it on the type, so the log and the UI can hold it', () => {
+  it('still has the type field', () => {
     expect(api).toMatch(/base\?: string/);
+  });
+});
+
+describe('the server accepts all four', () => {
+  const main = readFileSync(
+    resolve(__dirname, '../../server/app/main.py'), 'utf8');
+
+  it.each(['side', 'underside', 'base'])('takes %s as an upload', (view) => {
+    expect(main).toMatch(new RegExp(`${view}: UploadFile \\| None`));
+  });
+
+  it('passes the base through to the classifier', () => {
+    expect(main).toContain('_read_photo(base, "stem base")');
+  });
+});
+
+describe('the question shows the photograph that answers it', () => {
+  const card = read('src/components/QuestionCard.tsx');
+  const result = read('src/screens/ResultScreen.tsx');
+
+  it('renders the evidence photograph when there is one', () => {
+    expect(card).toContain('evidence?: { uri: string; label: string } | null');
+    expect(card).toMatch(/evidence \?[\s\S]{0,120}Image/);
+  });
+
+  it('gives the photograph a real height, not an aspect ratio', () => {
+    // React Native Web sizes an <Image> from its source unless a dimension
+    // stops it. The masthead and the Learn cards both learned this.
+    expect(card).toMatch(/evidencePhoto:\s*\{[^}]*height:\s*\d+/s);
+    expect(card).not.toMatch(/evidencePhoto:\s*\{[^}]*aspectRatio/s);
+  });
+
+  it('is fed from the character map rather than a guess in the screen', () => {
+    expect(result).toContain('viewForQuestion(nextQuestion.key, views)');
   });
 });
 
