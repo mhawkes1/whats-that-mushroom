@@ -148,6 +148,13 @@ async function shot(p, name) {
   // the right default and is NOT the front page. Capturing without this
   // step files the capture screen as `03-front-page.png`, which is how the
   // first run of this script went.
+  //
+  // Shoot it while we are here. Observe is one of the three tabs and the
+  // screen a user actually starts on, and it was missing from the set
+  // entirely until 2027-01-01 -- noticed only when somebody asked to review
+  // the whole app and there was no picture of where it begins.
+  await shot(p, '01-observe.png');
+
   await goTab(p, 'Home');
   await sleep(p, 3000);
   await shot(p, '03-front-page.png');
