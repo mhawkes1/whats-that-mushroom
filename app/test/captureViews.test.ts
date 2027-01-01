@@ -115,3 +115,36 @@ describe('the rest of the client carries it through', () => {
     expect(read('src/lib/collection.ts')).toContain('entry.photos.base');
   });
 });
+
+describe('a save that failed is not silent', () => {
+  const result = read('src/screens/ResultScreen.tsx');
+
+  it('reads what record() reported instead of dropping it', () => {
+    // `record` has always returned whether the write succeeded. This screen
+    // threw it away, so a failed save showed a verdict, logged nothing, and
+    // told nobody -- found when the screenshot script lost its entire log
+    // to a localStorage quota while every screen still rendered.
+    expect(result).toMatch(/record\([\s\S]{0,400}\)\s*\.then\(\(ok\)\s*=>/);
+    expect(result).toContain('setSaved(ok)');
+  });
+
+  it('says so on screen', () => {
+    expect(result).toMatch(/saved \? null : \(/);
+    expect(result).toMatch(/could not save this to your history/);
+  });
+
+  it('does not spend the danger colour on it', () => {
+    // `danger` means "this could kill you". A storage failure borrowing it
+    // is how a warning stops being read.
+    const style = result.match(/unsavedText:\s*\{[^}]*\}/s)?.[0] ?? '';
+    expect(style).toContain('textMuted');
+    expect(style).not.toContain('danger');
+  });
+
+  it('makes no claim about the mushroom while reassuring', () => {
+    // "What is on this screen is still good" was the first wording, and in
+    // THIS app "still good" reads as an edibility verdict.
+    const message = result.match(/could not save this[\s\S]{0,260}?</)?.[0] ?? '';
+    expect(message).not.toMatch(/\b(still good|fine|safe|ok to)\b/i);
+  });
+});

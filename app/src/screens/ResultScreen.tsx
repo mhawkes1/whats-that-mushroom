@@ -136,8 +136,25 @@ export function ResultScreen({ navigation, route }: { navigation: any; route: an
   //
   // Refusals are saved like anything else. A history that quietly kept only
   // the confident results would misrepresent the app to its own user.
+  //
+  // The result of that save is CHECKED. `record` has always returned
+  // whether the write succeeded and this screen has always thrown it away,
+  // so a failed save was silent -- the verdict on screen, nothing in the
+  // log, and no way for the user to know until they went looking days
+  // later. Swallowing the failure is right (a log that throws on the way
+  // back from an identification loses the identification too); swallowing
+  // the *news* of it is not.
+  //
+  // It is reachable. On web `expo-image-picker` returns a data URI rather
+  // than the `file://` path a phone gives, so the log stores photographs
+  // inline and a few large ones exhaust localStorage -- which is how the
+  // screenshot script lost its whole log while every screen still
+  // rendered. `scripts/try_it.py` opens this client in a browser, so that
+  // is the supported way somebody looks at this app, not an edge case.
+  const [saved, setSaved] = useState(true);
   useEffect(() => {
-    record(
+    let live = true;
+    void record(
       fromResult(result, {
         photos: views ?? (imageUri ? { top: imageUri } : {}),
         place: place ?? null,
@@ -145,7 +162,12 @@ export function ResultScreen({ navigation, route }: { navigation: any; route: an
         answers: answers.current,
         identity,
       }),
-    );
+    ).then((ok) => {
+      if (live) setSaved(ok);
+    });
+    return () => {
+      live = false;
+    };
   }, [result, views, imageUri, place, fieldNotes, identity]);
 
   const onAnswer = useCallback(
@@ -189,6 +211,16 @@ export function ResultScreen({ navigation, route }: { navigation: any; route: an
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      {saved ? null : (
+        <View style={styles.unsaved}>
+          <Text style={styles.unsavedText}>
+            I could not save this to your history — the photographs may be too
+            large for this device's storage. Nothing above is affected; it
+            simply will not be here later.
+          </Text>
+        </View>
+      )}
+
       {imageUri ? <Image source={{ uri: imageUri }} style={styles.photo} /> : null}
 
       <VerdictCard result={result} />
@@ -329,6 +361,16 @@ export function ResultScreen({ navigation, route }: { navigation: any; route: an
 }
 
 const styles = StyleSheet.create({
+  // Not `danger`: nothing about this is dangerous, and spending the one
+  // colour that means "this could kill you" on a storage failure is how a
+  // warning stops being read. Muted, on the raised surface.
+  unsaved: {
+    backgroundColor: theme.colour.surfaceRaised,
+    borderRadius: theme.radius.sm,
+    padding: theme.spacing(1.5),
+    marginBottom: theme.spacing(1.5),
+  },
+  unsavedText: { fontSize: theme.font.small, color: theme.colour.textMuted },
   screen: { flex: 1, backgroundColor: theme.colour.background },
   content: { padding: theme.spacing(2), gap: theme.spacing(2.5) },
   photo: {
