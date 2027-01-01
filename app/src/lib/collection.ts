@@ -45,6 +45,26 @@
  * So nothing here may put a number on the home screen. "12 observations ·
  * 6 species established" looks like a small addition and is the species
  * count walking back in through the side door.
+ *
+ * **The History screen is already the evidence-gathering surface, and that
+ * is the real argument for building this at all.** Open an entry there today
+ * and it offers "Take a spore print" -- which works on a record weeks old,
+ * because the timer carries the LOG id rather than a server session -- and
+ * "Reopen", which re-identifies from the stored photographs and replays every
+ * answer. Those two buttons are precisely the actions that move a card from
+ * `evidenced` to `resolved`.
+ *
+ * So the Fungarium adds no behaviour. Every action it would reward exists,
+ * is tested, and is shipping; what is missing is only somewhere for the
+ * result to show, sorted by species rather than by date. That is a far
+ * better reason to build it than retention was, and it is also why the cost
+ * estimate is art and attention rather than engineering.
+ *
+ * It is worth reading `HistoryScreen.tsx` before designing any of the screens
+ * here, for one more reason: `caveats()` recomputes against `/health` on every
+ * render rather than trusting what was stored, so a row six months old still
+ * says the model has changed or was never calibrated. A card wall that states
+ * anything about an identification owes the reader the same treatment.
  */
 import type { Verdict } from './api';
 
