@@ -99,11 +99,16 @@ export interface FieldContext {
   longitude?: number;
 }
 
-/** The three views asked for at capture. Only `top` is required. */
+/** The views asked for at capture. Only `top` is required. */
 export interface Views {
   top: string;
   side?: string;
   underside?: string;
+  /**
+   * The dug-up stem base. Captured and stored, and deliberately NOT sent to
+   * the classifier -- see the note in `identify`.
+   */
+  base?: string;
 }
 
 /** Character key -> chosen option. Every entry is optional. */
@@ -323,6 +328,16 @@ export async function identify(
   await appendPhoto(form, 'image', views.top);
   if (views.side) await appendPhoto(form, 'side', views.side);
   if (views.underside) await appendPhoto(form, 'underside', views.underside);
+  // `base` is deliberately not sent. `predict_views` averages the views in
+  // probability space, so every picture added drags the ranking toward
+  // whatever that picture looks like -- and a close-up of a muddy stem base
+  // is not something a model trained on whole mushrooms can read. Adding an
+  // unmeasured view to an average is a risk with no measured benefit.
+  //
+  // Its value is elsewhere and is not small: the prompt gets the base dug up
+  // instead of cut off, the photograph is in the log, and the user has it in
+  // front of them when the app asks the `volva` question. Send it only once
+  // a run has measured what it does to risk-weighted error.
 
   if (context.month) form.append('month', String(context.month));
   if (context.latitude !== undefined) {

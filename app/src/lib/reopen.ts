@@ -62,7 +62,12 @@ export async function reopen(entry: Observation): Promise<IdentifyResponse> {
   if (!top) throw new PhotographsGone();
 
   let result = await identify(
-    { top, side: entry.photos.side, underside: entry.photos.underside },
+    {
+      top,
+      side: entry.photos.side,
+      underside: entry.photos.underside,
+      base: entry.photos.base,
+    },
     {},
     entry.fieldNotes ?? {},
   );

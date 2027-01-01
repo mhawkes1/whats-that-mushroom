@@ -16,7 +16,7 @@ import { theme } from '../lib/theme';
 /**
  * Capture screen.
  *
- * Three views rather than one. The cap alone is the weakest evidence a
+ * Four views rather than one. The cap alone is the weakest evidence a
  * mushroom offers: what is underneath separates gills from pores from spines,
  * which separates whole families, and the base of the stem is where the volva
  * is -- the single feature that most reliably marks the genus responsible for
@@ -27,7 +27,7 @@ import { theme } from '../lib/theme';
  * photograph taken to satisfy a form is worse than no photograph at all.
  */
 
-type Slot = 'top' | 'side' | 'underside';
+type Slot = 'top' | 'side' | 'underside' | 'base';
 
 const SLOTS: { key: Slot; label: string; hint: string; required: boolean }[] = [
   {
@@ -46,6 +46,20 @@ const SLOTS: { key: Slot; label: string; hint: string; required: boolean }[] = [
     key: 'underside',
     label: 'Underneath',
     hint: 'Turn it over. Gills, pores or spines — this one carries the most.',
+    required: false,
+  },
+  {
+    // Added 2027-01-01. The stem base had no slot at all: it was asked about
+    // later, as the `volva` question, long after the mushroom had been cut
+    // and the evidence thrown away. `characters.py` calls this "the single
+    // most important check in mushroom foraging", and cutting the base off
+    // is the commonest field mistake there is -- the app already treats "I
+    // cut it off" as "I could not look" rather than as "there was nothing
+    // there". The instruction has to arrive BEFORE the knife does, which
+    // means it belongs here rather than three screens later.
+    key: 'base',
+    label: 'The base of the stem',
+    hint: 'Do not cut it at ground level — lever the whole thing out and brush the soil off.',
     required: false,
   },
 ];

@@ -188,7 +188,7 @@ export const POSTS: Post[] = [
         text:
           'Cutting the base off is the commonest field mistake there is, and I am built to notice it: if you tell me you cut it, I treat that as "I could not look" rather than as "there was nothing there".',
       },
-      { kind: 'heading', text: 'Three views, not one' },
+      { kind: 'heading', text: 'Four views, not one' },
       { kind: 'bullet', text: 'The cap, from above, filling the frame.' },
       {
         kind: 'bullet',
@@ -201,9 +201,14 @@ export const POSTS: Post[] = [
           'The underside — gills, pores or spines, and how they meet the stem.',
       },
       {
+        kind: 'bullet',
+        text:
+          'The base of the stem, levered out whole and brushed clean. A sac or a sudden swelling down there is the check that matters most, and it is the one a knife destroys.',
+      },
+      {
         kind: 'p',
         text:
-          'Each view rules out things the others cannot. Only the first is required, and the other two are where most of the gain is. I average what the views tell me rather than taking the best one, so a clear photograph will not vouch for a set that is otherwise unreadable.',
+          'Each view rules out things the others cannot. Only the first is required, and the other three are where most of the gain is. I average what the views tell me rather than taking the best one, so a clear photograph will not vouch for a set that is otherwise unreadable.',
       },
       { kind: 'heading', text: 'Daylight, not a torch or a flash' },
       {

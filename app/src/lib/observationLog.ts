@@ -78,7 +78,7 @@ export interface Observation {
   observationId: string;
   recordedAt: number;
   /** URIs, not copies. The OS may evict a camera cache file; see `photoUri`. */
-  photos: { top?: string; side?: string; underside?: string };
+  photos: { top?: string; side?: string; underside?: string; base?: string };
   place: Place | null;
   /** What was answered on the field-notes form before identifying. */
   fieldNotes: Record<string, string>;

@@ -88,7 +88,7 @@ export const DIFFERENT_PLACE_M = 500;
 export interface Logged {
   observationId: string;
   recordedAt: number;
-  photos: { top?: string; side?: string; underside?: string };
+  photos: { top?: string; side?: string; underside?: string; base?: string };
   place: { latitude: number; longitude: number } | null;
   answers: Record<string, string>;
   verdict: Verdict;
@@ -131,8 +131,8 @@ export interface Collection {
 const SPORE_PRINT = 'spore_print_colour';
 
 export function evidenceOf(entry: Logged): Evidence {
-  const views = [entry.photos.top, entry.photos.side, entry.photos.underside]
-    .filter(Boolean).length;
+  const views = [entry.photos.top, entry.photos.side, entry.photos.underside,
+                 entry.photos.base].filter(Boolean).length;
   const keys = Object.keys(entry.answers ?? {});
   return {
     views,
