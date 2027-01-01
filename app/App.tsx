@@ -26,6 +26,7 @@ import { SporePrintScreen } from './src/screens/SporePrintScreen';
 import { getDisclaimer } from './src/lib/api';
 import { gate, readConsent, type Gate } from './src/lib/consent';
 import { theme } from './src/lib/theme';
+import { CaptureTabButton } from './src/components/CaptureTabButton';
 
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
@@ -67,6 +68,9 @@ function MainTabs() {
         tabBarStyle: {
           backgroundColor: theme.colour.surface,
           borderTopColor: theme.colour.border,
+          // The centre button is lifted above the bar's top line, so the bar
+          // must not clip its own children.
+          overflow: 'visible',
         },
         tabBarIcon: ({ color, size }) => {
           const name =
@@ -83,7 +87,15 @@ function MainTabs() {
       <Tabs.Screen
         name="Observe"
         component={CaptureScreen}
-        options={{ tabBarLabel: 'Observe' }}
+        options={{
+          tabBarLabel: 'Observe',
+          // The raised camera button. It is a `tabBarButton` rather than a
+          // floating control of its own so that it stays a TAB -- the same
+          // navigation, the same selected state, the same back behaviour --
+          // and so nothing else has to know it is there. See the note in the
+          // component for why it opens the capture screen and not the camera.
+          tabBarButton: (props) => <CaptureTabButton {...props} />,
+        }}
       />
       <Tabs.Screen
         name="Me"

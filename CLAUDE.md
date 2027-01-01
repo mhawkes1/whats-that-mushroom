@@ -577,6 +577,42 @@ Training needs a GPU and is documented in `docs/ROADMAP.md`.
   character exists in `characters.py` and not in the map, so a new question
   cannot arrive with no decision made, and it pins `volva -> base`: that
   mapping is the fourth slot's whole purpose.
+- **The middle tab is a raised camera button, and it deliberately does NOT
+  open the camera.** 2027-01-01, Martin's call after a competitor sweep:
+  PictureMushroom and the bird loggers all put one prominent control in the
+  centre of the bar, and Funga's `Observe` -- already the middle tab and the
+  initial route -- was a 24pt outline glyph with the same weight as Home and
+  Me, so the thing the app is *for* read as one of three equals.
+  **What it does is the one place this differs from the apps it copies.**
+  In those the centre button is a shutter: one tap, one photograph, one
+  entry. Here it navigates to the capture screen, for two reasons that are
+  this project's own. The classifier is handed every view and averaging
+  them is worth **6.9 points of top-1**, so a shutter button teaches
+  one-photo capture at exactly the moment the measurement says the
+  opposite. And the stem base slot carries "do not cut it at ground level",
+  which `characters.py` calls the single most important check in mushroom
+  foraging -- **it has to reach the user before the knife does**, which
+  makes it a capture-screen job, and a button that goes straight to the
+  shutter skips the only screen that sentence lives on.
+  It is a `tabBarButton` rather than a floating control of its own, so it
+  stays a TAB: same navigation, same selected state, same back behaviour,
+  and nothing else has to know it is there.
+  **The label stays "Observe".** Both references say Log or Identify.
+  Identify promises an answer, which is the one thing this app will not
+  guarantee -- the same reasoning that ruled out FungID and Mushroom Finder
+  when the app was named.
+  **And the label was 9pt off the bottom of the screen, which no test here
+  could see.** vitest cannot render a tab bar. Measured in the running
+  client at 390x844: the navigator draws its own labels at y=832, ending
+  exactly on the viewport's bottom edge; at `theme.font.tiny` with a
+  positive `marginTop` this one sat at **y=838** and fell off. It is an
+  explicit `fontSize: 10` -- the navigator's own default, which is why it is
+  a number rather than a token -- with a negative offset, and a test pins
+  the *shape* of that fix rather than the pixels, because restoring
+  `theme.font.tiny` "for consistency" is exactly what would break it again.
+  The general rule is the one this file keeps meeting: **a fault that only
+  shows in a rendered client has to be measured in one.**
+
 - **The fourth photo slot is the stem base, and the hint is an instruction.**
   "Do not cut it at ground level -- lever the whole thing out and brush the
   soil off." It had no slot at all until 2027-01-01: it was asked about
