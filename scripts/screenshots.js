@@ -287,6 +287,36 @@ async function shot(p, name) {
   await sleep(p, 4000);
   await shot(p, 'sp-03-spore-print-guide.png');
 
+  // ---- and the save that fails ----------------------------------------
+  // A real state, deliberately provoked, because it cannot be photographed
+  // any other way: the message only appears when the write actually fails.
+  //
+  // Filling all four slots is what does it -- on web the log stores each
+  // photograph inline as a data URI, and four of this frame exhausts
+  // localStorage. See the quota note beside PHOTO. It runs LAST because it
+  // leaves the log unable to take anything further, and the history and
+  // spore print screens above need a log entry that saved.
+  await p.goto(URL, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await sleep(p, 12000);
+  await goTab(p, 'Observe');
+  await sleep(p, 3000);
+  for (const slot of [/The cap, from above/, /From the side/, /Underneath/,
+                      /The base of the stem/]) {
+    await tap(p, slot);
+    await sleep(p, 3500);
+  }
+  await tap(p, /Next — what did you see|What did you see/);
+  await sleep(p, 4000);
+  await tap(p, /^(Identify|Tell me|Done|Skip|Next)/);
+  await sleep(p, 9000);
+  const warned = await p
+    .getByText(/could not save this to your history/)
+    .first()
+    .isVisible()
+    .catch(() => false);
+  await shot(p, '07b-result-not-saved.png');
+  console.log(`  (save-failure notice on screen: ${warned})`);
+
   console.log(`\n  page errors: ${errs.length ? errs.join(' | ') : 'none'}\n`);
   await browser.close();
 })();

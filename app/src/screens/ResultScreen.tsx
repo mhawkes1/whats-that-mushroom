@@ -215,8 +215,8 @@ export function ResultScreen({ navigation, route }: { navigation: any; route: an
         <View style={styles.unsaved}>
           <Text style={styles.unsavedText}>
             I could not save this to your history — the photographs may be too
-            large for this device's storage. Nothing above is affected; it
-            simply will not be here later.
+            large for this device's storage. This does not change the
+            identification; it just will not be here later.
           </Text>
         </View>
       )}

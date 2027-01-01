@@ -147,4 +147,14 @@ describe('a save that failed is not silent', () => {
     const message = result.match(/could not save this[\s\S]{0,260}?</)?.[0] ?? '';
     expect(message).not.toMatch(/\b(still good|fine|safe|ok to)\b/i);
   });
+
+  it('does not tell the reader where to look', () => {
+    // "Nothing above is affected" was the second wording, and the notice
+    // renders at the TOP of the screen, under the header, with nothing
+    // above it at all. Caught by looking at the screenshot. A message that
+    // names a direction asserts a layout -- the same fault as an anchored
+    // selector, in prose.
+    const message = result.match(/could not save this[\s\S]{0,260}?</)?.[0] ?? '';
+    expect(message).not.toMatch(/\b(above|below)\b/i);
+  });
 });

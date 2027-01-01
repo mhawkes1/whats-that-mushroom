@@ -37,9 +37,13 @@ ORDER = [
     "02-consent-every-box-on-its-own",
     "04-learn",
     "04b-learn-post",
+    "01-observe",
     "05-field-notes",
     "07-result",
     "08-result-after-answering",
+    # The same screen with the save refused. A real state, provoked by
+    # filling every slot until the log exceeds the browser's storage.
+    "07b-result-not-saved",
     "09-history",
     "sp-03-spore-print-guide",
     "10-emergency",
@@ -47,6 +51,20 @@ ORDER = [
 
 
 def main() -> int:
+    # Both directions. The one-way check refused a missing page and said
+    # nothing about a page nobody listed, so `01-observe` was captured on
+    # 2027-01-01 and left out of the PDF for a day without a murmur -- the
+    # project's own "a list is not a check", in the script written to bind
+    # the list together. A new screenshot now has to be placed deliberately.
+    have = {f.stem for f in SHOTS.glob("*.png")}
+    unlisted = sorted(have - set(ORDER))
+    if unlisted:
+        raise SystemExit(
+            "  REFUSING: " + ", ".join(unlisted) + " is not in ORDER.\n"
+            "  Put it where it belongs in the sequence, or delete it. A page\n"
+            "  that exists and is not bound is one nobody will notice is gone."
+        )
+
     missing = [n for n in ORDER if not (SHOTS / f"{n}.png").exists()]
     if missing:
         raise SystemExit(
