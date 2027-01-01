@@ -182,10 +182,35 @@ async function shot(p, name) {
   await fit(p);
   await shot(p, '04-learn.png');
 
-  await tap(p, /^Three answers that mislead me/);
-  await sleep(p, 2500);
-  await fit(p);
-  await shot(p, '04b-learn-post.png');
+  // Every post, not one. "A screenshot set that does not show a feature is
+  // already stale about it" applies inside the feature too: five posts were
+  // represented by one, so four of the five things a beginner is handed at
+  // the moment the app refuses had never been photographed.
+  //
+  // Reloading between them rather than going back: a post is a stack screen
+  // under Home, and the reload is what the rest of this script already does
+  // for the same reason. Slower and deterministic beats quick and subtly
+  // wrong -- the whole point of a generated artefact is that it is not
+  // somebody's memory of the screen.
+  const POSTS = [
+    [/^Why I will not always answer/, '04b-post-why-i-refuse.png'],
+    [/^What the percentages mean/, '04c-post-what-the-percentages-mean.png'],
+    [/^Photographing a mushroom/, '04d-post-photographing-a-mushroom.png'],
+    [/^Spore prints, and why/, '04e-post-spore-prints.png'],
+    [/^Three answers that mislead me/, '04f-post-answers-that-mislead-me.png'],
+  ];
+  for (const [title, file] of POSTS) {
+    await tap(p, title);
+    await sleep(p, 2500);
+    await fit(p);
+    await shot(p, file);
+    await p.goto(URL, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await sleep(p, 11000);
+    await goTab(p, 'Home');
+    await sleep(p, 2500);
+    await tap(p, /^Before you start/);
+    await sleep(p, 2500);
+  }
 
   // Stack screens again: reload rather than goBack, for the reason below.
   await p.goto(URL, { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -285,7 +310,24 @@ async function shot(p, name) {
   await sleep(p, 2500);
   await tap(p, /Take a spore print/);
   await sleep(p, 4000);
-  await shot(p, 'sp-03-spore-print-guide.png');
+  await fit(p);
+  await shot(p, 'sp-01-making-a-print.png');
+
+  // All three phases. Only the first was ever shot, which made the flow
+  // that asks a user for twelve hours look like a single page of advice.
+  await tap(p, /start the timer/);
+  await sleep(p, 3500);
+  await fit(p);
+  await shot(p, 'sp-02-developing.png');
+
+  // "Look anyway" rather than "Photograph the print", because the timer
+  // was started seconds ago and the screen is honest about that -- it
+  // offers the early look with the caveat attached rather than locking
+  // the user out for two hours.
+  await tap(p, /Look anyway|Photograph the print/);
+  await sleep(p, 5500);
+  await fit(p);
+  await shot(p, 'sp-03-reading-the-colour.png');
 
   // ---- and the save that fails ----------------------------------------
   // A real state, deliberately provoked, because it cannot be photographed

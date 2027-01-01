@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-11-21T11:13:44.499848+00:00",
+  "captured_at": "2027-01-01T17:45:31.092452+00:00",
   "health": {
     "status": "ok",
     "model_loaded": false,
@@ -185,7 +185,7 @@
     {
       "verdict": "out_of_scope",
       "result": {
-        "observation_id": "154289013dfb40e1b9a22ce1b0f6e5ba",
+        "observation_id": "9968fbb562be4b418592dc0c80bb8a06",
         "verdict": "out_of_scope",
         "headline": "This doesn't match anything I know well",
         "detail": "The photograph does not resemble any species in my range with reasonable confidence. It may be a species I was never trained on, or the photograph may not show enough of the mushroom.",
@@ -345,7 +345,7 @@
     {
       "verdict": "group",
       "result": {
-        "observation_id": "a03d115bdcbd4187828a7f83d5cad623",
+        "observation_id": "1b2f840aceaa434982effa3ff2a991ef",
         "verdict": "group",
         "headline": "This looks like a Lactarius species",
         "detail": "The candidates cannot be separated from this photograph alone. They differ by characters that are not visible here. I'm reasonably confident about the genus (66%) but not about which species within it.",
@@ -509,7 +509,7 @@
     {
       "verdict": "uncertain",
       "result": {
-        "observation_id": "060b223641194241bebccc59550115d6",
+        "observation_id": "9572d029125c4e30a5cdd4ac34fa1a2b",
         "verdict": "uncertain",
         "headline": "I'm not sure what this is",
         "detail": "No candidate is likely enough to name. The possibilities below are ranked, but the photograph does not settle between them.",
@@ -670,7 +670,7 @@
     {
       "verdict": "dangerous_group",
       "result": {
-        "observation_id": "f467369be958436fa2d567c9b5c67006",
+        "observation_id": "b733e4d974a84fa8861deb42d1243e2d",
         "verdict": "dangerous_group",
         "headline": "I can't safely narrow this down",
         "detail": "The leading candidates include both Clitocybe nebularis and Clitocybe rivulosa. These are confused with each other in the field, and one of them can kill. I will not choose between them from a photograph.",
@@ -838,7 +838,7 @@
     {
       "verdict": "species",
       "result": {
-        "observation_id": "2f8d43c45a3e4e71a82b9b42b98063ab",
+        "observation_id": "3a076fed85174612bc922bd654dbcc17",
         "verdict": "species",
         "headline": "Most likely Pholiota squarrosa",
         "detail": "Dry upturned scales on cap and stem; clustered at the base of living trees.",
@@ -1059,7 +1059,7 @@
     {
       "answered": "Running down the stem",
       "result": {
-        "observation_id": "f467369be958436fa2d567c9b5c67006",
+        "observation_id": "b733e4d974a84fa8861deb42d1243e2d",
         "verdict": "dangerous_group",
         "headline": "I can't safely narrow this down",
         "detail": "The leading candidates include both Clitocybe nebularis and Clitocybe rivulosa. These are confused with each other in the field, and one of them can kill. I will not choose between them from a photograph.",
@@ -1230,7 +1230,7 @@
     {
       "answered": "Squarely attached",
       "result": {
-        "observation_id": "f467369be958436fa2d567c9b5c67006",
+        "observation_id": "b733e4d974a84fa8861deb42d1243e2d",
         "verdict": "out_of_scope",
         "headline": "This doesn't match anything I know well",
         "detail": "The photograph does not resemble any species in my range with reasonable confidence. It may be a species I was never trained on, or the photograph may not show enough of the mushroom.",
@@ -1393,7 +1393,7 @@
     {
       "answered": "Notched just before the stem",
       "result": {
-        "observation_id": "f467369be958436fa2d567c9b5c67006",
+        "observation_id": "b733e4d974a84fa8861deb42d1243e2d",
         "verdict": "out_of_scope",
         "headline": "This doesn't match anything I know well",
         "detail": "The photograph does not resemble any species in my range with reasonable confidence. It may be a species I was never trained on, or the photograph may not show enough of the mushroom.",
@@ -1564,7 +1564,7 @@
     {
       "answered": "Free, not touching the stem",
       "result": {
-        "observation_id": "f467369be958436fa2d567c9b5c67006",
+        "observation_id": "b733e4d974a84fa8861deb42d1243e2d",
         "verdict": "out_of_scope",
         "headline": "This doesn't match anything I know well",
         "detail": "The photograph does not resemble any species in my range with reasonable confidence. It may be a species I was never trained on, or the photograph may not show enough of the mushroom.",

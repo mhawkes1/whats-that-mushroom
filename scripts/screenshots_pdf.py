@@ -36,7 +36,12 @@ ORDER = [
     "03-front-page",
     "02-consent-every-box-on-its-own",
     "04-learn",
-    "04b-learn-post",
+    # Every post, not a representative one. Five is the whole section.
+    "04b-post-why-i-refuse",
+    "04c-post-what-the-percentages-mean",
+    "04d-post-photographing-a-mushroom",
+    "04e-post-spore-prints",
+    "04f-post-answers-that-mislead-me",
     "01-observe",
     "05-field-notes",
     "07-result",
@@ -45,7 +50,10 @@ ORDER = [
     # filling every slot until the log exceeds the browser's storage.
     "07b-result-not-saved",
     "09-history",
-    "sp-03-spore-print-guide",
+    # All three phases of the flow that asks a user for twelve hours.
+    "sp-01-making-a-print",
+    "sp-02-developing",
+    "sp-03-reading-the-colour",
     "10-emergency",
 ]
 
