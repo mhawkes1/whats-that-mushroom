@@ -35,7 +35,21 @@ const ROOT = resolve(__dirname, '..');
 const OUT = resolve(ROOT, 'docs', 'screenshots');
 const URL = process.env.APP_URL || 'http://localhost:8081';
 // A real photograph, committed, so the set does not depend on anything
+// outside the repository. It is the masthead's frame, a mushroom in moss,
 // outside the repository. It is the masthead's frame: a mushroom in moss.
+//
+// HOW MANY SLOTS THIS MAY FILL IS LIMITED, and the limit is localStorage.
+// On web `expo-image-picker` returns a data URI rather than the `file://`
+// path a phone gives, so the log stores the whole photograph inline. Four
+// slots of this 1.1 MB file is ~6 MB of base64 against a browser quota of
+// 5-10 MB: the write fails, every accessor in `observationLog.ts` swallows
+// its own failure by design, and the history renders its empty state. That
+// is exactly what happened -- nine screens captured, then the spore print
+// step could not find a log entry to open. Confirmed by re-running with a
+// smaller frame, which logged fine.
+// Not a shipping bug: a phone stores a short path in SQLite. It is a real
+// limit on driving this client in a browser, and it caps this script at
+// two views.
 const PHOTO = resolve(ROOT, 'docs', 'design', 'masthead-source.jpg');
 
 const WIDTH = 390;          // iPhone-class logical width; x2 => 780px assets
@@ -194,8 +208,33 @@ async function shot(p, name) {
   // ---- capture: a photo, then the field notes -------------------------
   await goTab(p, 'Observe');
   await sleep(p, 3000);
-  await tap(p, /The cap, from above/);
-  await sleep(p, 5000);
+  // All four slots, not just the cap. The global filechooser handler above
+  // answers each tap with the same frame, so this costs four taps and is
+  // what a real observation looks like -- and it is the only way the
+  // result screen's question can show its `evidence` thumbnail, which is
+  // drawn from the view that answers the character being asked about.
+  // Shooting with one slot filled photographs a feature that is there.
+  //
+  // None of these is start-anchored, and that is deliberate: an EMPTY slot
+  // renders a `+` glyph before its label, so the control's text begins
+  // with `+` until it has a photograph in it. `/^Underneath/` therefore
+  // asserts the slot is already filled -- it failed here on the first run.
+  // Same trap as the Learn card's `/^Before you start$/`, from the other
+  // end: an anchor asserts a layout, and here the layout is a state.
+  // Two, not four: the quota note beside PHOTO says why. WHICH two is
+  // chosen to match the question the stub ends up asking -- it asks
+  // `hymenium_type`, "what carries the spores underneath", and
+  // `characterViews.ts` maps that to the `underside` view, so filling that
+  // slot is what puts a photograph beside the question. Filling the side
+  // instead leaves the card with no `evidence` and the feature unshot,
+  // which is how the first attempt went.
+  // Sending the same file under a different field name does not change the
+  // prediction -- `predict_views` receives the same two images either way
+  // -- so the question is stable under this choice.
+  for (const slot of [/The cap, from above/, /Underneath/]) {
+    await tap(p, slot);
+    await sleep(p, 3500);
+  }
 
   // The field notes are the screen AFTER the photo slots, not the slots
   // themselves. Shooting before this tap files the capture screen as
@@ -237,7 +276,12 @@ async function shot(p, name) {
   // The log route is deterministic and is also the real one: a print takes
   // two to twelve hours, so it is almost always started from a record
   // rather than in the moment.
-  await tap(p, /Not recognised|Most likely|I'm not sure|can't safely/);
+  // `^Today` rather than the verdict wording. A row's summary comes from
+  // `summarise()`, which is NOT the result screen's headline -- the old
+  // selector enumerated headlines and missed "Not identified", which is
+  // what a row actually says. The recency label is the one stable thing
+  // at the start of every row, and the entry was made a minute ago.
+  await tap(p, /^Today/);
   await sleep(p, 2500);
   await tap(p, /Take a spore print/);
   await sleep(p, 4000);
