@@ -22,6 +22,8 @@ page, it was wrong in the server's response.
 from __future__ import annotations
 
 import argparse
+import base64
+import io
 import json
 import re
 from pathlib import Path
@@ -64,6 +66,55 @@ PALETTE = {
 ROOT_BLOCK = re.compile(
     r"(/\* The app's own palette[^*]*\*/\n)(?:  --app-[a-z-]+: [^;]+;\n)+",
 )
+
+
+SHOT = re.compile(r'(<img id="observe-shot"[^>]*?src=")([^"]*)(")', re.S)
+
+#: Where the capture screen's photograph comes from, and how wide it is drawn.
+SHOT_SOURCE = ROOT / "docs" / "screenshots" / "01-observe.png"
+SHOT_WIDTH = 600  # 2x the 300px the page draws it at
+
+
+def embed_shot(html: str) -> tuple[str, int]:
+    """Inline the Observe screenshot as a data URI, or refuse.
+
+    The page is a single self-contained file -- its favicon is already a data
+    URI -- because the whole point of it is a link somebody can open. A
+    relative <img src> would work in the repository and break the moment the
+    file was sent to anybody, which is the failure this page exists to avoid.
+
+    It is injected rather than pasted for the reason the palette is: a
+    hand-kept copy of something that lives elsewhere drifts silently, and
+    this page is the project's own worked example -- its `--app-*` block was
+    copied from `theme.ts` by hand and went three palette changes stale on
+    the most shareable surface the project has. The screenshot is regenerated
+    by driving the real client; rebuilding the page now picks that up.
+    """
+    if not SHOT.search(html):
+        raise SystemExit(
+            "  REFUSING: the page has no <img id=\"observe-shot\"> to fill.\n"
+            "  Section three shows the capture screen; without it that\n"
+            "  section is a caption describing a picture nobody can see."
+        )
+    if not SHOT_SOURCE.exists():
+        raise SystemExit(
+            f"  REFUSING: {SHOT_SOURCE.relative_to(ROOT)} is missing.\n"
+            "  Run `node scripts/screenshots.js` first -- it drives the real\n"
+            "  client. This is output, not a file kept by hand."
+        )
+
+    from PIL import Image
+
+    shot = Image.open(SHOT_SOURCE).convert("RGB")
+    height = round(shot.height * SHOT_WIDTH / shot.width)
+    shot = shot.resize((SHOT_WIDTH, height), Image.LANCZOS)
+    buf = io.BytesIO()
+    # Through a fresh buffer with no exif= argument: the screenshot carries
+    # none, and a build that strips unconditionally cannot be caught out by
+    # whatever is fed to it later.
+    shot.save(buf, "JPEG", quality=78, optimize=True, progressive=True)
+    uri = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    return SHOT.sub(lambda m: m.group(1) + uri + m.group(3), html, count=1), len(uri)
 
 
 def theme_colours() -> dict[str, str]:
@@ -232,6 +283,7 @@ def main() -> int:
     payload = payload.replace("</", "<\\/")
     html = BLOCK.sub(lambda m: m.group(1) + payload + m.group(3), html, count=1)
     html, n_colours = repaint(html)
+    html, n_shot = embed_shot(html)
     page.write_text(html)
 
     verdicts = ", ".join(s["verdict"] for s in data["scenes"])
@@ -244,6 +296,8 @@ def main() -> int:
     print(f"  verdicts   {verdicts}")
     print(f"  follow-ups {len(data['follow_ups'])}")
     print(f"  palette    {n_colours} colours from app/src/lib/theme.ts")
+    print(f"  screenshot {n_shot:,} bytes inlined from "
+          f"{SHOT_SOURCE.relative_to(ROOT)}")
     return 0
 
 

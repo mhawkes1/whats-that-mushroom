@@ -165,3 +165,54 @@ def test_the_genus_refusal_reads_as_english():
     assert _an("Amanita") == "an Amanita"
     assert _an("Russula") == "a Russula"
     assert _an("Inocybe") == "an Inocybe"
+
+
+def test_the_observe_section_carries_a_picture_and_not_a_link_to_one():
+    """The page is one self-contained file, because it is meant to be sent.
+
+    A relative <img src> works in the repository and breaks the moment the
+    file reaches anybody, which is the failure this page exists to avoid --
+    its favicon is a data URI for the same reason.
+    """
+    html = _page()
+    assert "Where an observation starts" in html
+    match = re.search(r'<img id="observe-shot"[^>]*?src="([^"]*)"', html, re.S)
+    assert match, "section three has no screenshot element"
+    src = match.group(1)
+    assert src.startswith("data:image/"), (
+        "the screenshot must be inlined, not referenced: "
+        f"got {src[:60]!r}"
+    )
+    # Big enough to be a photograph rather than a placeholder the builder
+    # never filled. An empty src would pass a startswith check on its own.
+    assert len(src) > 20_000, f"screenshot is only {len(src)} bytes"
+
+
+def test_the_section_numbers_are_a_sequence():
+    """They are written as words, by hand, and a section was inserted at
+    three on 2027-01-01 -- which renumbered five of them. An off-by-one here
+    reads as a missing section to anybody following the page in order.
+    """
+    words = re.findall(r'<span class="num">(\w+)</span>', _page())
+    expected = ["One", "Two", "Three", "Four", "Five",
+                "Six", "Seven", "Eight", "Nine", "Ten"]
+    assert words == expected[:len(words)], f"out of sequence: {words}"
+
+
+def test_the_view_gain_figure_agrees_with_the_client():
+    """The page states the averaging gain in points; `api.ts` states the two
+    percentages it is the difference of. Two hand-kept copies of one
+    measurement drift, so this derives the first from the second rather than
+    restating either -- the same arrangement as the captions that read their
+    numbers off the recording.
+    """
+    api = (ROOT / "app" / "src" / "lib" / "api.ts").read_text(encoding="utf-8")
+    pair = re.search(r"from (\d+\.\d+)% to (\d+\.\d+)%", api)
+    assert pair, "api.ts no longer states the single-view and averaged figures"
+    gain = round(float(pair.group(2)) - float(pair.group(1)), 1)
+
+    stated = re.search(r"<strong>(\d+\.\d+) points</strong> of\s+top-1", _page())
+    assert stated, "the Observe section no longer states the gain"
+    assert float(stated.group(1)) == gain, (
+        f"page says {stated.group(1)} points, api.ts implies {gain}"
+    )

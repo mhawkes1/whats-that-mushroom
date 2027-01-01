@@ -1286,6 +1286,36 @@ commits.
   reason. **Regenerate both after anything that changes what a user reads** —
   a trained model, a disclaimer edit, a toxicity change — or the page is
   showing last month's app over this month's claims.
+- **The walkthrough gained an Observe section on 2027-01-01, and it is the
+  one thing on that page that is a photograph.** Asked to show the new tab
+  bar there, the answer was that the page has no tab bar to update and
+  never had one -- its mock is a `phone-head` and a `phone-body`, and the
+  only `tablist` in the file is the page's own verdict picker. **Drawing
+  one would have depicted a control the app does not have on those
+  screens**: `Consent` and `Result` are root stack screens in `App.tsx`,
+  siblings of `Main`, so the tab navigator is not under either, and
+  `App.tsx`'s own note says leaving the bar up "would invite a tap to
+  Observe in the middle of reading a lethal-pair refusal". That is the
+  `AppHeader` fault -- a file claiming a control that is not on the screen
+  it describes -- and it was one edit away.
+  The real gap was different and worth filling: the page picked up at the
+  verdict, so somebody sent the link saw five refusals and never saw where
+  a user begins. Section three is `docs/screenshots/01-observe.png`, and
+  the rest of the page is still a recording.
+  **The builder injects it as a data URI; it is not pasted.** The page is
+  one self-contained file because the whole point of it is a link, so a
+  relative `<img src>` works in the repository and breaks the moment it
+  reaches anybody -- the favicon has been a data URI for the same reason.
+  Injecting also means a regenerated screenshot reaches the page on the
+  next build, where a pasted base64 blob would be a third hand-kept copy of
+  a fact that already lives in two places. `embed_shot` refuses when the
+  element is missing and when the screenshot is, both confirmed firing.
+  **Inserting a section renumbered five others**, which is the kind of
+  hand-kept sequence that silently goes wrong, so a test now asserts the
+  numbers run One..Eight in order. Another derives the section's "6.9
+  points" from the two percentages `api.ts` states rather than restating
+  it, which is the captions' own arrangement.
+
 - **The page's chrome is themed and the phone inside it is not.** `--app-*`
   tokens are copied from `theme.ts` and are never redefined under
   `prefers-color-scheme: dark`, because the app is paper in every palette and
