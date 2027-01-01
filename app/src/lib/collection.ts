@@ -26,6 +26,25 @@
  *      prose of `detail`, not in a field. The client has no lookalike graph,
  *      so it cannot recover which two species straddled. Until the API
  *      returns the pair, pair cards simply do not accrue.
+ *
+ * **Where it goes, decided before anyone builds it: inside the Me tab,
+ * beside the history. Not the home screen, and not a fourth tab.** The two
+ * are the same data sorted differently -- the log is what happened, in order;
+ * this is what you established, by species -- which is the arrangement Birdex
+ * itself uses, where the collection is a tab and never the front page.
+ *
+ * The home screen keeps its observation count, and the reason is the reason
+ * the named/unnamed tiles came down on 2026-11-21. That count is what the
+ * user DID: a count of times they pressed a button, beyond dispute, needing
+ * nobody. "6 of 271 found" is a completion score against a species list, and
+ * on a list where ten entries can kill you a progress bar is the wrong shape.
+ * It is also the only place the app says "on 147 of these I would not name a
+ * species", which a card wall structurally cannot say -- it can only show
+ * what WAS collected, never what the app declined to do.
+ *
+ * So nothing here may put a number on the home screen. "12 observations ·
+ * 6 species established" looks like a small addition and is the species
+ * count walking back in through the side door.
  */
 import type { Verdict } from './api';
 
