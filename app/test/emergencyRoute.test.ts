@@ -112,7 +112,7 @@ describe('the tab structure', () => {
     const home = read('screens/HomeScreen.tsx');
     expect(home).toMatch(/AppHeader/);
     const header = read('components/AppHeader.tsx');
-    expect(header).toMatch(/I'll tell you when I can't tell/);
+    expect(header).toMatch(/const TAGLINE = /);
   });
 });
 

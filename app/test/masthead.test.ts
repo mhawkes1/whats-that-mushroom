@@ -163,10 +163,33 @@ describe('the masthead', () => {
     expect(header()).not.toContain('cover.jpg');
   });
 
-  it('keeps the tagline, which is what the name cannot say', () => {
+  it('keeps a tagline, and it names the subject the name cannot', () => {
     // "Funga" tells a beginner nothing about mushrooms. That was the
-    // accepted cost of the name, and this sentence is what pays it.
-    expect(header()).toMatch(/I'll tell you when I can't tell/);
+    // accepted cost of the name, and the tagline is what pays it -- which
+    // the tagline did not actually do until 2027-01-02, when it still read
+    // "I'll tell you when I can't tell." and mentioned no mushrooms at all.
+    // So this asserts the property the comment has always claimed rather
+    // than a string, which is the half that went unchecked.
+    const tagline = header().match(/const TAGLINE = ['"]([^'"]+)['"]/);
+    expect(tagline).not.toBeNull();
+    expect(tagline![1]).toMatch(/\b(Fungi|Fungus|Mushroom)/i);
+  });
+
+  it('does not explain the name as an acronym', () => {
+    // The tagline's initials spell FUNGA. `Funga` is a real word -- the
+    // fungal counterpart to flora and fauna -- and that is the entire reason
+    // it beat FungID: it reads as literate to the people whose review is
+    // blocking release. A screen that spells the acronym out tells them the
+    // name came from the sentence instead of from their field, which is the
+    // one reading the name was chosen to avoid.
+    //
+    // Scoped to the JSX, not the file, because the note beside TAGLINE has
+    // to use both of these words to say they must not be on screen -- the
+    // same trap as the `photo:` declaration above, and the same fix. A
+    // scanner that reads a file's own explanation of itself reports the
+    // explanation.
+    const jsx = header().slice(header().indexOf('return ('));
+    expect(jsx).not.toMatch(/stands for|acronym/i);
   });
 
   it('hides the decorative images from screen readers', () => {

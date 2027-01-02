@@ -27,7 +27,41 @@ import { theme } from '../lib/theme';
  * separately and has to be changed with it.
  */
 export const APP_NAME = 'Funga';
-const TAGLINE = "I'll tell you when I can't tell.";
+
+/**
+ * The tagline's initials spell the name, and that is deliberately NOT
+ * announced anywhere in the app.
+ *
+ * `Funga` is a real word -- the fungal counterpart to flora and fauna -- and
+ * being a real word is the whole reason it beat FungID and Mushroom Finder:
+ * it reads, to the exact people whose review is blocking release, as someone
+ * who has read their literature. A masthead that says "FUNGA stands for"
+ * throws that away, because it tells a mycologist the name was built out of
+ * the sentence rather than taken from their field. So the initials are a
+ * thing to notice, never a thing to explain.
+ *
+ * It replaced "I'll tell you when I can't tell." on 2027-01-02, and the
+ * reason is that the note above was describing a job the old line did not
+ * do. The tagline exists because `Funga` tells a beginner nothing about
+ * mushrooms -- and the old tagline did not mention them either. It carried
+ * the *thesis*, not the *subject*; what actually rescued the screen was the
+ * "Photograph a mushroom" button further down. This one names the subject in
+ * its first word, which is what the comment always claimed.
+ *
+ * Martin's steer was to get off the refusal for one screen: every other line
+ * in the app is about what it will not do, and five of those on the first
+ * screen is a posture rather than a product. The first-person line is not
+ * lost -- the thesis panel below still states the three claims, and the
+ * Learn index is written in the same voice.
+ *
+ * **`Named` was rejected at N**, and that is the constraint to remember if
+ * this is ever rewritten. The home screen dropped its `named` tile in
+ * November because *named* claims a NAMER and there isn't one: there is a
+ * classifier on an unreviewed label space. Reinstating the word here would
+ * undo that, in larger type. `Gathered` goes at G for the adjacent reason --
+ * gathering is picking, and picking is a meal.
+ */
+const TAGLINE = 'Fungi Unnoticed, Now Given Attention';
 
 /**
  * The front page's masthead.

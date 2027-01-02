@@ -664,6 +664,46 @@ Training needs a GPU and is documented in `docs/ROADMAP.md`.
   screen it appeared on. *My Mycologist* was rejected outright: claiming to
   be a mycologist while no mycologist has reviewed the taxonomy is the
   over-claim the product exists to reject.
+- **The tagline's initials spell FUNGA, and the app never says so.**
+  2027-01-02, Martin's idea and his pick of the candidates:
+  **"Fungi Unnoticed, Now Given Attention"**, replacing *"I'll tell you
+  when I can't tell."*
+  **What the change fixes is a claim this file and `AppHeader.tsx` had both
+  been making that was not true.** Both say the tagline exists because
+  *Funga* tells a beginner nothing about mushrooms -- and the old tagline
+  did not mention mushrooms either. It carried the *thesis*, not the
+  *subject*; the word was rescued further down by the "Photograph a
+  mushroom" button. `masthead.test.ts` pinned the sentence, so the string
+  was guarded and the property it was there for was not. The test now reads
+  `TAGLINE` and requires the subject in it.
+  **The expansion is deliberately never written on screen**, and a test
+  scans the JSX for "stands for" and "acronym". *Funga* is a real word --
+  the fungal counterpart to flora and fauna -- and being a real word is the
+  whole reason it beat FungID: it reads as literate to the exact people
+  whose review is blocking release. A masthead that spells the acronym out
+  tells a mycologist the name was built from the sentence rather than taken
+  from their field, which is the one reading the name was chosen to avoid.
+  The initials are a thing to notice, not to explain.
+  **Two words are barred from the expansion, and both for rules already
+  in this file.** `Named` at N, because the home screen dropped its `named`
+  tile in November for claiming a NAMER when there is only a classifier on
+  an unreviewed label space -- putting it in the masthead would undo that
+  in larger type. And `Gathered` at G, because gathering is picking and
+  picking is a meal. Whoever rewrites this next will reach for both.
+  **Martin's steer was to get off the refusal for one screen.** The first
+  set of candidates were all about uncertainty, and he asked for ones that
+  were not: every other line in the app is about what it will not do, and
+  the front page is where that becomes a posture rather than a product.
+  Nothing is lost -- the thesis panel below still states the three claims
+  and the Learn index is in the same voice.
+  **Measured in the running client rather than assumed**, because a longer
+  string in a fixed 132pt band is exactly the fault vitest cannot see: one
+  line at both 390x844 and 360x780, box 251x17 at y=107, `scrollW ==
+  clientW` so nothing is clipped, and 8pt of the band left under it.
+  `docs/logo/BRIEF.md` still quotes the old tagline as the seed of logo
+  concept 6. That is a record of a review round and is left alone;
+  rewriting it would falsify what was said at the time.
+
 - **The name is written in two places, not one, and the second is the one
   users see most.** `APP_NAME` in `AppHeader.tsx` is the in-app title;
   `expo.name` in `app/app.json` is the **home screen label**, and nothing
