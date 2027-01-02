@@ -17,6 +17,7 @@ import {
   hazardLabel,
   type Comparison,
   type IdentifyResponse,
+  type Verdict,
   type Views,
 } from '../lib/api';
 import { VIEW_LABEL, viewForQuestion } from '../lib/characterViews';
@@ -121,13 +122,42 @@ export function ResultScreen({ navigation, route }: { navigation: any; route: an
      * history as a second find, today, of the same mushroom.
      */
     identity?: { observationId: string; recordedAt: number };
+    /**
+     * The answers already on the entry being reopened, and the verdict it
+     * started at. Both belong to the log entry rather than to the live
+     * session, and both are lost if this screen rebuilds them from what
+     * it can see: `reopen()` replays the stored answers through the real
+     * engine before this screen is handed anything, so by the time a
+     * result arrives here the answers have already been applied and the
+     * verdict is the answered one.
+     */
+    answers?: Record<string, string>;
+    initialVerdict?: Verdict;
   };
   const [result, setResult] = useState<IdentifyResponse>(route.params.result);
   const [busy, setBusy] = useState(false);
-  // Answers given here, as opposed to on the field-notes form. Kept in a ref
-  // rather than state because nothing on this screen renders them and a
-  // re-render between the answer and the save would lose one.
-  const answers = useRef<Record<string, string>>({});
+  // Every answer on this observation, as opposed to the field-notes form.
+  // Kept in a ref rather than state because nothing on this screen renders
+  // them and a re-render between the answer and the save would lose one.
+  //
+  // Seeded from the entry when this is a REOPENED observation, and that is
+  // a repair rather than a refinement: the screen saves `answers.current`
+  // over the entry on arrival, so starting empty wrote `{}` across every
+  // answer the user had given. The loss was invisible on the history row
+  // and not invisible afterwards -- `reopen()` rebuilds a ranking by
+  // replaying exactly this field, so one reopen left the next one with
+  // nothing to replay, and the spore print a user waited twelve hours for
+  // is one of the answers it wiped.
+  const answers = useRef<Record<string, string>>({ ...(route.params.answers ?? {}) });
+
+  // Where this observation started, before any question was answered.
+  // Captured once: `result` is replaced on every answer, and re-reading it
+  // here would make "initial" mean "most recent" the moment anyone answers
+  // anything. On a reopened entry the starting point comes from the entry,
+  // for the reason the route param's own comment gives.
+  const startedAt = useRef<Verdict>(
+    route.params.initialVerdict ?? route.params.result.verdict,
+  );
 
   // Logged on arrival and re-logged after every answer, keyed on the
   // observation id so the entry is replaced rather than duplicated. An
@@ -161,6 +191,7 @@ export function ResultScreen({ navigation, route }: { navigation: any; route: an
         fieldNotes,
         answers: answers.current,
         identity,
+        initialVerdict: startedAt.current,
       }),
     ).then((ok) => {
       if (live) setSaved(ok);

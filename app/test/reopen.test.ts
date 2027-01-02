@@ -187,3 +187,67 @@ describe('answering an observation the server has forgotten', () => {
     expect(identify).not.toHaveBeenCalled();
   });
 });
+
+// --- What the log entry carries that the live session does not ---------------
+//
+// Source-level, for the reason `emergencyRoute.test.ts` is: vitest cannot
+// drive the RN renderer, and this is screen wiring rather than library
+// behaviour. It guards the shape of the fix, not its wording.
+//
+// `reopen()` re-identifies and replays the stored answers BEFORE the result
+// screen is handed anything, so by then the answers are already applied and
+// the verdict is the answered one. Both facts belong to the entry and
+// neither is recoverable from what the screen can see. Until 2027-01-02
+// they were not passed: the result screen saved `answers.current` -- empty
+// on arrival -- over the entry, wiping every answer on it. The loss was
+// invisible on the row and not invisible afterwards, since replaying that
+// field is exactly how a reopened ranking is rebuilt.
+
+describe('reopening carries the entry, not just its photographs', () => {
+  const { readFileSync } = require('node:fs') as typeof import('node:fs');
+  const { resolve } = require('node:path') as typeof import('node:path');
+  const screen = (name: string) =>
+    readFileSync(resolve(__dirname, '..', 'src', 'screens', name), 'utf8');
+
+  /**
+   * The balanced `{...}` that follows `marker`. Brace-counted rather than
+   * read to the next `}`, because every one of these literals nests --
+   * `identity: { ... }`, `views ?? { top: imageUri }` -- and a scan that
+   * stops at the first closing brace reports the first nested object
+   * instead of the argument. Same trap as counting JSX attributes to the
+   * first `>`, which once made `accessibility.test.ts` report 31 controls
+   * where there were 36.
+   */
+  const argument = (src: string, marker: string): string => {
+    const at = src.indexOf(marker);
+    expect(at, `${marker} is not in this file`).toBeGreaterThan(-1);
+    let depth = 0;
+    for (let i = src.indexOf('{', at); i < src.length; i++) {
+      if (src[i] === '{') depth++;
+      else if (src[i] === '}' && --depth === 0) return src.slice(at, i + 1);
+    }
+    throw new Error(`unterminated ${marker}`);
+  };
+
+  it.each(['HistoryScreen.tsx', 'SporePrintScreen.tsx'])(
+    '%s hands the answers and the starting verdict to the result screen',
+    (name) => {
+      const params = argument(screen(name), "navigate('Result', {");
+      expect(params).toMatch(/\banswers:/);
+      expect(params).toMatch(/\binitialVerdict:/);
+    },
+  );
+
+  it('the result screen seeds its answers from the entry rather than empty', () => {
+    const src = screen('ResultScreen.tsx');
+    const decl = src.slice(src.indexOf('const answers = useRef'));
+    expect(decl.slice(0, decl.indexOf(';'))).toMatch(/route\.params\.answers/);
+  });
+
+  it('the result screen takes the starting verdict from the entry when given one', () => {
+    const src = screen('ResultScreen.tsx');
+    expect(src).toMatch(/route\.params\.initialVerdict/);
+    // And records it, or carrying it this far achieves nothing.
+    expect(argument(src, 'fromResult(result, {')).toMatch(/initialVerdict:/);
+  });
+});

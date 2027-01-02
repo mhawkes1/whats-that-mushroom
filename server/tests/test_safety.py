@@ -358,3 +358,49 @@ def test_no_user_facing_path_makes_an_inedibility_claim(layer, taxonomy):
         1 for s in taxonomy.species.values()
         if s.toxicity is Toxicity.NO_RECORDED_TOXICITY
     ) > 100
+
+
+# --- The pair as a field, not only as a sentence ----------------------------
+#
+# Added 2027-01-02 so the client can record WHICH two species a refusal
+# straddled. The client carries no lookalike graph and `detail` states the
+# pair in English, so there was no way to know it from the response.
+
+
+def test_a_refusal_names_the_pair_it_straddled_in_a_field(layer):
+    ranked = [("agaricus-campestris", 0.72), ("amanita-phalloides", 0.24),
+              ("agaricus-arvensis", 0.04)]
+    result = layer.assess(ranked)
+
+    assert result.verdict is Verdict.DANGEROUS_GROUP
+    assert result.dangerous_pair is not None
+    assert set(result.dangerous_pair) == {"agaricus-campestris", "amanita-phalloides"}
+
+
+def test_the_pair_field_names_nothing_the_detail_does_not(layer, taxonomy):
+    """It is not a new claim. Both halves are already in the prose and in
+    the candidate list -- `straddles_dangerous_pair` reads the top five --
+    so the field adds the identity of the two, not the fact of them."""
+    ranked = [("agaricus-campestris", 0.72), ("amanita-phalloides", 0.24),
+              ("agaricus-arvensis", 0.04)]
+    result = layer.assess(ranked)
+
+    keys = {c.species_key for c in result.candidates}
+    for key in result.dangerous_pair:
+        assert key in keys, "a pair half that is not even a candidate"
+        assert taxonomy[key].scientific_name in result.detail
+
+
+def test_every_other_verdict_carries_no_pair(layer):
+    """A pair beside a verdict that named a species would be a pair the app
+    had in fact chosen between, recorded as one it refused to."""
+    for ranked in (
+        [("hydnum-repandum", 0.94), ("cantharellus-cibarius", 0.06)],          # species
+        [("russula-nigricans", 0.30), ("russula-ochroleuca", 0.28),
+         ("russula-cyanoxantha", 0.22)],                                      # group/uncertain
+        [("hydnum-repandum", 0.04), ("cantharellus-cibarius", 0.03)],          # out of scope
+    ):
+        result = layer.assess(ranked)
+        assert result.verdict is not Verdict.DANGEROUS_GROUP or result.dangerous_pair
+        if result.verdict is not Verdict.DANGEROUS_GROUP:
+            assert result.dangerous_pair is None, result.verdict

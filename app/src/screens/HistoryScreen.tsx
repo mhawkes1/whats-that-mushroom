@@ -81,12 +81,25 @@ export function HistoryScreen({ navigation }: { navigation: any }) {
           views: entry.photos,
           place: entry.place,
           fieldNotes: entry.fieldNotes,
+          // Everything below belongs to the ENTRY rather than to the live
+          // session the server just opened, and the result screen cannot
+          // recover any of it from what it is handed.
+          //
           // Logged under the id and time it was FIRST recorded under, so
           // this replaces the entry rather than appearing as a new find.
           identity: {
             observationId: entry.observationId,
             recordedAt: entry.recordedAt,
           },
+          // The answers `reopen()` has just replayed. Without them the
+          // next save writes `{}` over the lot, and since replaying this
+          // field is how a reopened ranking is rebuilt, the reopen after
+          // that has nothing to replay.
+          answers: entry.answers,
+          // Where this observation started. The result above is the one
+          // the replayed answers produced, so it is not the starting
+          // point and must not be recorded as it.
+          initialVerdict: entry.initialVerdict,
         });
       } catch (error) {
         Alert.alert(

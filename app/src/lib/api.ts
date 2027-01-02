@@ -89,6 +89,17 @@ export interface IdentifyResponse {
    * panel as though the species had no recorded lookalikes.
    */
   how_to_tell_apart?: Comparison[];
+  /**
+   * The two species keys a `dangerous_group` verdict straddled, in the
+   * order `detail` names them. Null or absent under every other verdict,
+   * and absent entirely from a server older than 2027-01-02.
+   *
+   * It is not an identification of either. The verdict beside it is still
+   * a refusal, and nothing may render these as names -- `summarise` in
+   * observationLog.ts names no species under `dangerous_group` and that
+   * does not change because the keys now arrive in a field.
+   */
+  dangerous_pair?: string[] | null;
   model_version: string;
   calibrated: boolean;
 }

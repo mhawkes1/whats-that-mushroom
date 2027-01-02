@@ -59,6 +59,16 @@ class SafetyAssessment:
     # Characters that would most reduce the remaining ambiguity.
     requested_evidence: list[str] = field(default_factory=list)
     deadly_in_play: bool = False
+    # The two species a DANGEROUS_GROUP verdict straddled, in the order
+    # `detail` names them. None under every other verdict, because under
+    # every other verdict there is no pair.
+    #
+    # This names no species the prose does not already name and adds no
+    # claim: both halves are in `candidates` by construction, since
+    # `straddles_dangerous_pair` only looks at the top five. What it adds
+    # is the pair as a *field* rather than as a sentence, so a client can
+    # know WHICH two without parsing English or holding a lookalike graph.
+    dangerous_pair: tuple[str, str] | None = None
 
 
 # Never rendered as advice, only as a warning. Note the absence of any
@@ -319,6 +329,7 @@ class SafetyLayer:
                 warnings=[DEADLY_WARNING, UNIVERSAL_DISCLAIMER],
                 requested_evidence=separators,
                 deadly_in_play=True,
+                dangerous_pair=(a, b),
             )
 
         # Rule 2: confident enough to name a species.

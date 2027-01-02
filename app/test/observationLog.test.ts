@@ -521,3 +521,111 @@ describe('reopening an old observation', () => {
     expect(tally(log)).toEqual({ observations: 1, named: 1, species: 1, declined: 0 });
   });
 });
+
+// --- Where an observation started, and what a refusal refused between -------
+//
+// Both added 2027-01-02. `verdict` is where the user GOT to, which is right
+// for a history row and loses the one thing needed to say their evidence
+// changed the answer.
+
+describe('initialVerdict', () => {
+  it('is the verdict the result arrived at, on the first save', () => {
+    const e = fromResult(response({ verdict: 'dangerous_group' }), { now: 1 });
+    expect(e.initialVerdict).toBe('dangerous_group');
+  });
+
+  it('is carried forward by a later save, not overwritten by the new verdict', () => {
+    // The result screen saves again after every answer and the entry is
+    // keyed on the observation id, so the last write wins. Without this the
+    // starting point is replaced by the finishing one the moment a user
+    // answers anything, and nothing can tell a refusal that was lifted from
+    // a photograph the app named outright.
+    const lifted = fromResult(response({ verdict: 'species' }), {
+      now: 2,
+      initialVerdict: 'dangerous_group',
+    });
+
+    expect(lifted.verdict).toBe('species');
+    expect(lifted.initialVerdict).toBe('dangerous_group');
+  });
+
+  it('survives a round trip through storage', async () => {
+    await record(fromResult(response({ verdict: 'species' }), {
+      now: 3, initialVerdict: 'uncertain',
+    }));
+    const [back] = await readLog();
+    expect(back.initialVerdict).toBe('uncertain');
+  });
+
+  it('is absent, not guessed, on an entry stored before it existed', () => {
+    // ENTRY_VERSION was deliberately NOT bumped: a bump discards the user's
+    // whole history, and an additive field does not make an old entry render
+    // wrongly. So old entries parse, and arrive without it.
+    const old = entry();
+    delete (old as Partial<Observation>).initialVerdict;
+    const back = parseLog(JSON.stringify([old]));
+
+    expect(back).toHaveLength(1);
+    expect(back[0].initialVerdict).toBeUndefined();
+  });
+});
+
+describe('dangerousPair', () => {
+  const straddle = (over: Partial<IdentifyResponse> = {}) =>
+    response({
+      verdict: 'dangerous_group',
+      headline: "I can't safely narrow this down",
+      deadly_in_play: true,
+      dangerous_pair: ['agaricus-campestris', 'amanita-phalloides'],
+      ...over,
+    });
+
+  it('records the two keys a refusal straddled', () => {
+    expect(fromResult(straddle(), { now: 1 }).dangerousPair).toEqual([
+      'agaricus-campestris', 'amanita-phalloides',
+    ]);
+  });
+
+  it('is not stored beside a verdict that named a species', () => {
+    // A pair kept against a `species` verdict is a pair the app in fact
+    // chose between, recorded as one it refused to.
+    const named = fromResult(straddle({ verdict: 'species' }), { now: 1 });
+    expect(named.dangerousPair).toBeUndefined();
+  });
+
+  it('is absent when the server did not send one', () => {
+    const e = fromResult(response({ verdict: 'dangerous_group' }), { now: 1 });
+    expect(e.dangerousPair).toBeUndefined();
+  });
+
+  it('ignores anything that is not exactly two keys', () => {
+    for (const pair of [[], ['only-one'], ['a', 'b', 'c']]) {
+      expect(
+        fromResult(straddle({ dangerous_pair: pair }), { now: 1 }).dangerousPair,
+      ).toBeUndefined();
+    }
+  });
+
+  it('does not put either species on the history row', () => {
+    // The whole reason `summarise` refuses to name a species under this
+    // verdict. Having the keys in a field changes nothing about that: on a
+    // scrolling list weeks later a pair is two guesses to choose between.
+    const e = fromResult(straddle(), { now: 1 });
+    const { line } = summarise(e);
+
+    expect(e.dangerousPair).toBeDefined();
+    for (const key of e.dangerousPair!) {
+      for (const word of key.split('-')) {
+        expect(line.toLowerCase()).not.toContain(word);
+      }
+    }
+    expect(line).toBe('Refused — a species that can kill was in play');
+  });
+
+  it('does not make a refusal count as a species in the tally', () => {
+    const t = tally([fromResult(straddle(), { now: 1 })]);
+    expect(t.species).toBe(0);
+    expect(t.named).toBe(0);
+    expect(t.declined).toBe(1);
+  });
+});

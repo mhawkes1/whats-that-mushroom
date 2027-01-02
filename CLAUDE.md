@@ -1411,6 +1411,72 @@ commits.
   form. `docs/design/collection/wall.html` is the draft, under `docs/` and
   not `app/assets/` so no build can pick it up while the feature is parked.
 
+- **`initialVerdict` and `dangerousPair` are on the log, and the Fungarium
+  is still parked.** 2027-01-02, Martin: add the two fields, and *"the
+  fungarium that we parked is great, I don't think any changes currently
+  are needed while it's parked"* -- so the art, the wall draft and the
+  placeholder rule above are untouched. The fields are a log change, not a
+  feature: nothing renders either of them, `collection.ts` is still
+  imported by no screen, and the only thing that moved in it is the note
+  that used to say the fields did not exist.
+  **`verdict` is where the user GOT to, which is right for a history row
+  and is why neither field could be derived.** The result screen saves
+  again after every answer and the entry is keyed on the observation id, so
+  the last write wins; an entry reading `species` cannot distinguish a
+  photograph the app named outright from a refusal three answers lifted.
+  `initialVerdict` is written on the first save and carried forward by
+  every later one.
+  **`dangerousPair` had to come from the server**, because the pair was in
+  the prose of `detail` and nowhere else and the client holds no lookalike
+  graph. `SafetyAssessment.dangerous_pair` is set in the DANGEROUS_GROUP
+  branch alone and `IdentifyResponse` carries it as two keys. It **names no
+  species `detail` does not already name** -- both halves are candidates by
+  construction, since `straddles_dangerous_pair` reads the top five -- so
+  it adds the identity of the two, not the fact of them. `summarise` still
+  names neither on a history row and a test pins that the keys being in a
+  field changes nothing about it; the client refuses to store a pair
+  against any other verdict, because a pair beside a `species` verdict is
+  one the app in fact chose between, recorded as one it refused to.
+  **`ENTRY_VERSION` was deliberately NOT bumped.** `isEntry` drops every
+  entry whose version does not match, so a bump deletes the user's whole
+  history -- and both fields are additive. The cost is permanent and is
+  the honest one: on a log predating this date a card caps at `evidenced`
+  and a pair card never accrues, because `liftedARefusal` treats a missing
+  `initialVerdict` as unknowable and unknowable is not yes.
+
+- **Reopening an observation WIPED every answer on it, and the spore print
+  was never recorded at all.** Found 2027-01-02 while adding
+  `initialVerdict`, which needed to know which save was the first.
+  `ResultScreen` starts `answers` as an empty ref and saves it over the
+  entry on arrival; `HistoryScreen` and `SporePrintScreen` navigate there
+  with the photographs, the place, the field notes and the identity, and
+  **not the answers**. So one reopen wrote `{}` across the lot.
+  **The loss is invisible on the row and not invisible afterwards.**
+  `reopen()` rebuilds a ranking by replaying exactly that field, so after
+  one reopen the next had nothing to replay and the ranking reverted to the
+  bare photograph. And `answerPastObservation` returns the entry with the
+  spore print added while **`ResultScreen` is the only caller of
+  `record`** -- so a colour a user waited two to twelve hours for reached
+  the screen and never reached the log.
+  **Measured in the running client rather than reasoned about**, because
+  nothing in either suite could see it: vitest cannot render these screens
+  and the Python suite never loads the client. Driven through
+  `scripts/try_it.py` with Playwright -- identify, answer
+  `hymenium_type: Smooth surface`, reopen -- the answer goes
+  `{"hymenium_type":"Smooth surface"}` -> `{}` on the old wiring and
+  survives on the new one. Confirmed on the old code rather than assumed.
+  The guard is source-level, in `reopen.test.ts`, for the reason
+  `emergencyRoute.test.ts` is: it reads the `navigate('Result', {...})`
+  argument with a **brace counter**, because every one of those literals
+  nests and a scan to the first `}` reports `identity: {...}` instead of
+  the argument -- the `accessibility.test.ts` attribute trap again.
+  The general fault: **a screen that rebuilds state from what it can see
+  loses whatever only the stored record knows.** `reopen()` replays the
+  answers through the real engine *before* the result screen is handed
+  anything, so by then the answers are applied and the verdict is the
+  answered one. Both facts belong to the entry. The `identity` param
+  existed for exactly this reason and was the only thing passed.
+
 - **The production mark is `docs/logo/funga-mark.svg`, written by
   `docs/logo/mark.py`.** Martin's round-five outline, picked 2026-10-27,
   with exactly one stroke removed. `python scripts/build_icons.py` derives

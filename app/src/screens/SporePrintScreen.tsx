@@ -174,6 +174,14 @@ export function SporePrintScreen({ navigation, route }: { navigation: any; route
             observationId: entry.observationId,
             recordedAt: entry.recordedAt,
           },
+          // Including the spore print just given -- `answerPastObservation`
+          // returns the entry with it added, and the result screen is what
+          // writes the log. Without this the save puts `{}` over every
+          // answer on the entry, so a twelve-hour wait was recorded
+          // nowhere: the ranking on screen had the print in it and the
+          // entry behind it did not, and reopening reverted to before.
+          answers: entry.answers,
+          initialVerdict: entry.initialVerdict,
         });
       } catch (error) {
         Alert.alert(

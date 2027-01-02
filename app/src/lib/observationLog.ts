@@ -39,7 +39,17 @@ import type { IdentifyResponse, Toxicity, Verdict } from './api';
 
 const STORAGE_KEY = 'observation-log';
 
-/** The shape stored on disk. Anything else is discarded on read. */
+/**
+ * The shape stored on disk. Anything else is discarded on read.
+ *
+ * Still 1 after `initialVerdict` and `dangerousPair` were added on
+ * 2027-01-02, and deliberately. `isEntry` drops every entry whose version
+ * does not match, so a bump deletes the user's whole history -- and both
+ * fields are ADDITIVE: an entry without them reads exactly as it did
+ * before, and the one consumer that cares treats a missing
+ * `initialVerdict` as "cannot prove a lift", which is the safe direction.
+ * Bump this only for a change that makes an old entry render wrongly.
+ */
 const ENTRY_VERSION = 1;
 
 /**
@@ -93,6 +103,42 @@ export interface Observation {
   deadlyInPlay: boolean;
   modelVersion: string;
   calibrated: boolean;
+
+  /**
+   * The verdict the result arrived at, before any question was answered.
+   *
+   * `verdict` is where the user GOT to -- the result screen saves again
+   * after every answer and the entry is keyed on the observation id, so
+   * the last write wins, which is right for a history row. That loses the
+   * one thing needed to say the user's evidence changed the answer: an
+   * entry reading `species` cannot distinguish a photograph the app named
+   * outright from a refusal three answers lifted.
+   *
+   * Written once, on the first save, and carried forward by every later
+   * one. A reopened observation takes it from the entry it is replacing,
+   * because `reopen()` replays the stored answers before this screen ever
+   * sees a result -- so the first verdict a reopened screen is handed is
+   * the answered one, and recording it here would overwrite the genuine
+   * starting point with the finishing one.
+   */
+  initialVerdict?: Verdict;
+
+  /**
+   * The two species keys a `dangerous_group` verdict straddled.
+   *
+   * **Not an identification, and nothing may render it as one.**
+   * `summarise` names no species under this verdict and that is unchanged:
+   * the pair is two things the app refused to choose between, which on a
+   * glanceable row weeks later is two guesses to pick from. It is stored
+   * for the same reason the candidates are stored as keys rather than
+   * names -- so a later reader can look them up -- and because the client
+   * carries no lookalike graph and cannot recover the pair from `detail`,
+   * which states it in English.
+   *
+   * Absent under every other verdict, and absent from an entry recorded
+   * against a server that did not send it.
+   */
+  dangerousPair?: [string, string];
 }
 
 // --- Building an entry -------------------------------------------------------
@@ -116,8 +162,22 @@ export function fromResult(
      * second find, today, of the same mushroom.
      */
     identity?: { observationId: string; recordedAt: number };
+    /**
+     * The verdict an EXISTING entry for this observation started at.
+     *
+     * Given whenever this save continues an entry rather than creating
+     * one, which is every save but the first. Omitted, the result's own
+     * verdict is taken as the starting point -- correct exactly once, on
+     * arrival, before any question has been answered.
+     */
+    initialVerdict?: Verdict;
   } = {},
 ): Observation {
+  const pair =
+    result.verdict === 'dangerous_group' && result.dangerous_pair?.length === 2
+      ? ([result.dangerous_pair[0], result.dangerous_pair[1]] as [string, string])
+      : undefined;
+
   return {
     version: ENTRY_VERSION,
     observationId: extras.identity?.observationId ?? result.observation_id,
@@ -143,6 +203,12 @@ export function fromResult(
     deadlyInPlay: result.deadly_in_play,
     modelVersion: result.model_version,
     calibrated: result.calibrated,
+
+    initialVerdict: extras.initialVerdict ?? result.verdict,
+    // Only under the verdict it belongs to. The server sends it nowhere
+    // else, and a pair stored beside a `species` verdict would be a pair
+    // the app had in fact chosen between -- recorded as one it would not.
+    ...(pair ? { dangerousPair: pair } : {}),
   };
 }
 

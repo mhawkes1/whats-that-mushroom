@@ -85,6 +85,17 @@ class IdentifyResponse(BaseModel):
             "name the app declined to give is a name it gave."
         ),
     )
+    dangerous_pair: list[str] | None = Field(
+        default=None,
+        description=(
+            "The two species keys a 'dangerous_group' verdict straddled, in "
+            "the order `detail` names them. Null under every other verdict. "
+            "It names no species `detail` does not already name and asserts "
+            "nothing about either -- the verdict is still a refusal. It is "
+            "here so a client can record WHICH two without parsing prose or "
+            "carrying a lookalike graph it has no other use for."
+        ),
+    )
     model_version: str
     calibrated: bool
 

@@ -615,3 +615,59 @@ def test_a_calibration_without_its_model_is_not_calibration(client):
             "a calibration file without the model it was fitted for must "
             "not be reported as calibration -- rule 4"
         )
+
+
+# --- The straddled pair, over HTTP ------------------------------------------
+
+
+def test_the_pair_field_is_present_and_null_when_nothing_straddles(client):
+    """Present on every response, so a client reads a field rather than
+    inferring absence from a missing key. Null is the answer almost always."""
+    body = client.post(
+        "/identify", files={"image": ("m.jpg", a_photo(), "image/jpeg")}
+    ).json()
+
+    assert "dangerous_pair" in body
+    if body["verdict"] != "dangerous_group":
+        assert body["dangerous_pair"] is None
+
+
+def test_a_refusal_serialises_the_two_keys_it_refused_between(client):
+    """The stub backend cannot be steered into a lethal pair, so this drives
+    the response builder with a ranking that straddles one -- which is the
+    layer the field had to cross, the safety layer's own being covered in
+    test_safety.py."""
+    from app.main import _build_response
+
+    ranked = [("agaricus-campestris", 0.72), ("amanita-phalloides", 0.24),
+              ("agaricus-arvensis", 0.04)]
+    response = _build_response("obs-1", ranked, answered=set())
+
+    assert response.verdict == "dangerous_group"
+    assert response.dangerous_pair is not None
+    assert sorted(response.dangerous_pair) == [
+        "agaricus-campestris", "amanita-phalloides",
+    ]
+    # A list of plain strings, not a tuple that happens to serialise.
+    dumped = response.model_dump()["dangerous_pair"]
+    assert isinstance(dumped, list)
+    assert all(isinstance(k, str) for k in dumped)
+
+
+def test_naming_the_pair_in_a_field_does_not_name_it_in_the_headline(client):
+    """Rule 2 is unchanged by the field existing. The refusal still refuses:
+    neither species may appear in the headline, which is the line a user
+    reads first and the one a competitor would put a name on."""
+    from app.main import _build_response
+
+    response = _build_response(
+        "obs-2",
+        [("agaricus-campestris", 0.72), ("amanita-phalloides", 0.24)],
+        answered=set(),
+    )
+    for key in response.dangerous_pair:
+        name = key.replace("-", " ")
+        assert name.split()[0].lower() not in response.headline.lower()
+    assert response.how_to_tell_apart == [], (
+        "a comparison panel beside a refusal is the name it just refused"
+    )

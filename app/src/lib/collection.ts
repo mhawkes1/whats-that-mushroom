@@ -13,19 +13,28 @@
  * would have the two surfaces disagreeing about what the app said, and the
  * card wall is the one people screenshot.
  *
- * Two things this needs that the log does not record yet, both deliberate
- * gaps rather than oversights -- finding them is why the module was written
- * before the screen:
+ * Two things this needed that the log did not record, which is what writing
+ * the module before the screen was for. **Both landed on 2027-01-02**,
+ * Martin's call, and the Fungarium stayed parked -- they are fields on the
+ * log, not a feature:
  *
  *   1. `initialVerdict`. "Resolved" means the user's evidence moved the app
  *      off a refusal, and the log keeps only the latest verdict because the
  *      result screen saves again after every answer. Without it an entry
  *      cannot prove a lift, so it caps at `evidenced` -- under-claiming,
  *      which is the right direction for this project.
- *   2. `dangerousPair`. The pair behind a `dangerous_group` verdict is in the
- *      prose of `detail`, not in a field. The client has no lookalike graph,
- *      so it cannot recover which two species straddled. Until the API
- *      returns the pair, pair cards simply do not accrue.
+ *   2. `dangerousPair`. The pair behind a `dangerous_group` verdict was in
+ *      the prose of `detail` and nowhere else. The client has no lookalike
+ *      graph, so it could not recover which two species straddled; the API
+ *      now returns the keys, under that verdict alone.
+ *
+ * **What does not change is every entry recorded before that date.** Both
+ * fields are optional because `ENTRY_VERSION` was deliberately not bumped
+ * -- a bump discards the user's whole history, and for an additive field
+ * that is a worse trade than an old entry reading as it always did. So on a
+ * log predating 2027-01-02 a card still caps at `evidenced` and a pair card
+ * still never accrues, exactly as described above. `liftedARefusal` treats a
+ * missing `initialVerdict` as unknowable, and unknowable is not yes.
  *
  * **Where it goes, decided before anyone builds it: inside the Me tab,
  * beside the history. Not the home screen, and not a fourth tab.** The two
@@ -83,8 +92,10 @@ const REFUSALS: readonly Verdict[] = ['group', 'uncertain', 'dangerous_group'];
  *  somewhere else. */
 export const DIFFERENT_PLACE_M = 500;
 
-/** What this module needs from a log entry. `Observation` satisfies all of it
- *  except the two optional fields, which do not exist yet. */
+/** What this module needs from a log entry. `Observation` now satisfies all
+ *  of it, including the two optional fields -- which stay optional here for
+ *  the same reason they are optional there: an entry recorded before they
+ *  existed is kept rather than discarded, and arrives without them. */
 export interface Logged {
   observationId: string;
   recordedAt: number;

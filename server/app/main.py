@@ -236,6 +236,9 @@ def _build_response(
         deadly_in_play=assessment.deadly_in_play,
         questions=[QuestionOut(**q.to_dict()) for q in questions],
         how_to_tell_apart=_how_to_tell_apart(assessment),
+        dangerous_pair=(
+            list(assessment.dangerous_pair) if assessment.dangerous_pair else None
+        ),
         model_version=app.version,
         calibrated=state["calibrated"],
     )
