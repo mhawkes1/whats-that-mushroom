@@ -1371,6 +1371,46 @@ commits.
   **up**, 24% to 26–27%, with the deadly warning still on screen. The pair
   partner was contradicted, so the mass had to go somewhere. Showing only the
   verdict improving would have been the flattering half of a true thing.
+- **The Fungarium's card art is the user's own photograph, and no species
+  illustration will ever be drawn.** Martin's question, 2027-01-02: how
+  hard would 271 mushroom illustrations be, or should he supply photos?
+  **The cost was never the drawing.** An illustration is a mycological
+  claim that nothing in this project can scan. The Learn posts are a typed
+  module in the repo precisely so `content.test.ts` can run rule 1 over
+  every word; a website was refused because claims would live where no
+  diff reaches. A drawing is further out still -- no test sees a ring
+  drawn too low, a missing volva, or free gills on a species with adnate
+  ones -- and with `taxonomy_reviewed: false` still the blocker, 271
+  drawings are 271 new unreviewed claims on the surface `collection.ts`
+  itself calls the one people screenshot.
+  **The lethal pairs make it unanswerable rather than expensive.** *A.
+  phalloides* against *A. virosa*, the two ivory funnels, the *geophylla*
+  complex folded back together in October because the white and lilac
+  forms cannot be separated visually. A drawing that makes such a pair
+  look different is a lie; one that makes them look the same is useless on
+  a card. There is no correct illustration to commission.
+  So a found card shows the photograph the user took -- no new claim, no
+  review, no licence, and it improves at `found-again`, where two finds
+  mean two photographs. That leaves exactly one drawing, the placeholder,
+  and `scripts/build_collection_art.py` **imports CAP and STEM_OPEN from
+  `docs/logo/mark.py`** rather than drawing a second mushroom. A test
+  asserts the path data does not appear in that file at all.
+  **Do not use the training images for it.** They are CC from iNaturalist
+  and the Danish atlas, several CC BY-NC -- the licence breach that filed
+  1,995 images with nobody to credit came from exactly there, and
+  non-commercial bites if the app is ever paid. Per-card attribution on a
+  wall is compliance work, not art direction.
+  **Rendering the draft is what found the real fault, and reading the code
+  never would have.** The first wall drew a placeholder per unfound
+  species: eight empty boxes took more of the page than the six finds, and
+  at 271 it is 265 behind six. That is "6 of 271 found" arriving as a
+  picture instead of a number -- the thing `collection.ts` rules out on
+  the home screen because ten entries on the list can kill you. Placeholders
+  now only finish the current row plus one, so the count never grows with
+  the label space; a test pins that and was confirmed failing on the old
+  form. `docs/design/collection/wall.html` is the draft, under `docs/` and
+  not `app/assets/` so no build can pick it up while the feature is parked.
+
 - **The production mark is `docs/logo/funga-mark.svg`, written by
   `docs/logo/mark.py`.** Martin's round-five outline, picked 2026-10-27,
   with exactly one stroke removed. `python scripts/build_icons.py` derives
